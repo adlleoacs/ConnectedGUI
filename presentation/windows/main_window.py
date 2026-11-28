@@ -25,6 +25,7 @@ from presentation.views.rest_api_view import RestApiView
 from presentation.views.settings_view import SettingsView
 from presentation.widgets.navigation_sidebar import NavigationSidebar
 from presentation.widgets.status_indicator import StatusIndicatorWidget
+from presentation.workers.task_manager import BackgroundTaskManager
 
 
 class MainWindow(QMainWindow):
@@ -58,6 +59,7 @@ class MainWindow(QMainWindow):
         self._views: dict[str, BaseView] = {}
         self._route_actions: dict[str, QAction] = {}
         self._current_route: str = ""
+        self._task_manager = BackgroundTaskManager(self)
 
         self.setWindowTitle(settings_dto.app_name)
         self.resize(1120, 720)
@@ -86,6 +88,11 @@ class MainWindow(QMainWindow):
     def status_indicator(self) -> StatusIndicatorWidget:
         """Return the status bar busy/progress indicator widget."""
         return self._status_indicator
+
+    @property
+    def task_manager(self) -> BackgroundTaskManager:
+        """Return the BackgroundTaskManager coordinating window background tasks."""
+        return self._task_manager
 
     def _setup_central_workspace(self) -> None:
         self._splitter = QSplitter(Qt.Orientation.Horizontal, self)
@@ -162,6 +169,7 @@ class MainWindow(QMainWindow):
             record_service=self._record_service,
             data_sync_workflow=self._data_sync_workflow,
             parent=self,
+            task_manager=self._task_manager,
         )
         self._rest_api_view = RestApiView(
             self._settings_dto,
@@ -262,13 +270,17 @@ class MainWindow(QMainWindow):
             view.refresh()
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        """Persist window geometry/state before closing when enabled."""
+        """Shut down background tasks and persist window geometry/state before closing."""
+        self._task_manager.shutdown()
+        if self._remote_item_service is not None:
+            self._remote_item_service.cancel_all()
         if self._persist_window_state:
             self._save_window_state()
         super().closeEvent(event)
 
     def _on_status_cancel_requested(self) -> None:
         self.cancel_requested.emit()
+        self._task_manager.cancel_all()
         if self._rest_api_view.has_active_request():
             self._rest_api_view.cancel_active_request()
         elif self._remote_item_service is not None:

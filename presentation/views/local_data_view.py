@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from application.dto.record_dto import RecordDto, RecordQuery
+from application.dto.record_dto import PagedResult, RecordDto, RecordQuery
 from application.exceptions import ApplicationError
 from application.services.record_service import RecordService
 from application.workflows.data_sync_workflow import DataSyncWorkflow
@@ -29,6 +29,8 @@ from presentation.dialogs.record_dialog import RecordDetailPanel, RecordFormDial
 from presentation.models.filter_proxy_model import RecordFilterProxyModel
 from presentation.models.record_table_model import RecordTableModel
 from presentation.views.base_view import BaseView
+from presentation.workers.base_worker import FunctionRunnable, WorkerThreadController
+from presentation.workers.task_manager import BackgroundTaskManager
 
 _STATUS_FILTERS: tuple[str, ...] = ("active", "draft", "archived", "flagged")
 _PAGE_SIZES: tuple[int, ...] = (25, 50, 100, 250)
@@ -47,11 +49,17 @@ class LocalDataView(BaseView):
         parent: QWidget | None = None,
         *,
         confirm_delete: bool = True,
+        task_manager: BackgroundTaskManager | None = None,
+        sample_batch_count: int = 2500,
     ) -> None:
         super().__init__(parent)
         self._record_service = record_service
         self._data_sync_workflow = data_sync_workflow
         self._confirm_delete = confirm_delete
+        self._task_manager = (
+            task_manager if task_manager is not None else BackgroundTaskManager(self)
+        )
+        self._sample_batch_count = max(1, int(sample_batch_count))
 
         self._current_page: int = 1
         self._page_size: int = 50
@@ -64,6 +72,11 @@ class LocalDataView(BaseView):
 
         self._setup_ui()
         self._update_action_states()
+
+    @property
+    def task_manager(self) -> BackgroundTaskManager:
+        """Return the BackgroundTaskManager coordinating async view operations."""
+        return self._task_manager
 
     @property
     def table_model(self) -> RecordTableModel:
@@ -179,7 +192,7 @@ class LocalDataView(BaseView):
         self._refresh_button.clicked.connect(self.refresh)
 
         self._generate_button = QPushButton("Generate Sample Data", self)
-        self._generate_button.clicked.connect(self.generate_sample_data)
+        self._generate_button.clicked.connect(lambda: self.generate_sample_data_async())
 
         self._export_button = QPushButton("Export JSON", self)
         self._export_button.clicked.connect(self._on_export_clicked)
@@ -255,7 +268,7 @@ class LocalDataView(BaseView):
             self.refresh()
 
     def refresh(self) -> None:
-        """Reload records and categories from RecordService."""
+        """Reload records and categories synchronously from RecordService."""
         if self._record_service is None:
             self.status_message_requested.emit(
                 "Local Database service is not connected.",
@@ -263,13 +276,7 @@ class LocalDataView(BaseView):
             )
             return
 
-        query = RecordQuery(
-            search_text=self._search_input.text().strip(),
-            category=self._category_combo.currentData(),
-            status=self._status_combo.currentData(),
-            page=self._current_page,
-            page_size=self._page_size,
-        )
+        query = self._build_current_query()
 
         try:
             paged = self._record_service.list_records(query)
@@ -278,6 +285,50 @@ class LocalDataView(BaseView):
             self.error_occurred.emit("Local Database Error", str(exc))
             return
 
+        self._apply_loaded_page(paged, categories)
+
+    def load_page_async(self) -> FunctionRunnable | None:
+        """Load the current page of records asynchronously via QThreadPool."""
+        if self._record_service is None:
+            self.status_message_requested.emit(
+                "Local Database service is not connected.",
+                3000,
+            )
+            return None
+
+        service = self._record_service
+        query = self._build_current_query()
+
+        def _fetch() -> tuple[PagedResult[RecordDto], list[str]]:
+            return (service.list_records(query), service.list_categories())
+
+        def _on_success(payload: tuple[PagedResult[RecordDto], list[str]]) -> None:
+            paged, categories = payload
+            self._apply_loaded_page(paged, categories)
+
+        def _on_error(exc: Exception) -> None:
+            self.error_occurred.emit("Local Database Error", str(exc))
+
+        return self._task_manager.run_in_pool(
+            _fetch,
+            on_success=_on_success,
+            on_error=_on_error,
+        )
+
+    def _build_current_query(self) -> RecordQuery:
+        return RecordQuery(
+            search_text=self._search_input.text().strip(),
+            category=self._category_combo.currentData(),
+            status=self._status_combo.currentData(),
+            page=self._current_page,
+            page_size=self._page_size,
+        )
+
+    def _apply_loaded_page(
+        self,
+        paged: PagedResult[RecordDto],
+        categories: list[str],
+    ) -> None:
         self._total_count = paged.total_count
         self._total_pages = paged.total_pages
         self._current_page = min(paged.page, self._total_pages)
@@ -414,8 +465,72 @@ class LocalDataView(BaseView):
         self.status_message_requested.emit(f"Deleted record '{selected.code}'.", 3000)
         return True
 
+    def generate_sample_data_async(
+        self,
+        count: int | None = None,
+    ) -> WorkerThreadController | None:
+        """Generate sample records asynchronously on a dedicated worker thread."""
+        if self._data_sync_workflow is None:
+            self.error_occurred.emit("Unavailable", "Data sync workflow is not configured.")
+            return None
+
+        workflow = self._data_sync_workflow
+        effective_count = self._sample_batch_count if count is None else count
+
+        self.busy_state_changed.emit(
+            True,
+            f"Generating {effective_count} sample records...",
+            0,
+            True,
+        )
+
+        def _task(
+            report_progress: object,
+            is_cancelled: object,
+        ) -> int:
+            return workflow.generate_sample_records(
+                effective_count,
+                on_progress=report_progress,  # type: ignore[arg-type]
+                is_cancelled=is_cancelled,  # type: ignore[arg-type]
+            )
+
+        def _on_progress(current: int, total: int, message: str) -> None:
+            pct = max(0, min(100, int((current / total) * 100))) if total > 0 else 0
+            self.busy_state_changed.emit(True, message, pct, True)
+
+        def _on_result(inserted: int) -> None:
+            self._current_page = 1
+            self.refresh()
+            self.status_message_requested.emit(f"Generated {inserted} sample records.", 4000)
+
+        def _on_cancelled(partial_inserted: int) -> None:
+            self._current_page = 1
+            self.refresh()
+            self.status_message_requested.emit(
+                f"Sample generation cancelled ({partial_inserted} records created).",
+                4000,
+            )
+
+        def _on_error(exc: Exception) -> None:
+            self.error_occurred.emit("Sample Generation Failed", str(exc))
+
+        def _on_finished() -> None:
+            self.busy_state_changed.emit(False, "", None, False)
+            self._update_action_states()
+
+        controller = self._task_manager.start_long_task(
+            _task,
+            on_progress=_on_progress,
+            on_result=_on_result,
+            on_cancelled=_on_cancelled,
+            on_error=_on_error,
+            on_finished=_on_finished,
+        )
+        self._update_action_states()
+        return controller
+
     def generate_sample_data(self, count: int = 500) -> int:
-        """Generate sample records synchronously (Phase 5) via DataSyncWorkflow."""
+        """Generate sample records synchronously via DataSyncWorkflow."""
         if self._data_sync_workflow is None:
             self.error_occurred.emit("Unavailable", "Data sync workflow is not configured.")
             return 0
@@ -434,8 +549,58 @@ class LocalDataView(BaseView):
         self.status_message_requested.emit(f"Generated {inserted} sample records.", 4000)
         return inserted
 
+    def export_json_async(self, output_path: Path) -> WorkerThreadController | None:
+        """Export all local records to JSON asynchronously on a dedicated worker thread."""
+        if self._data_sync_workflow is None:
+            self.error_occurred.emit("Unavailable", "Data sync workflow is not configured.")
+            return None
+
+        workflow = self._data_sync_workflow
+        self.busy_state_changed.emit(True, "Exporting records to JSON...", 0, True)
+
+        def _task(
+            report_progress: object,
+            is_cancelled: object,
+        ) -> int:
+            return workflow.export_records_to_json(
+                output_path,
+                on_progress=report_progress,  # type: ignore[arg-type]
+                is_cancelled=is_cancelled,  # type: ignore[arg-type]
+            )
+
+        def _on_progress(current: int, total: int, message: str) -> None:
+            pct = max(0, min(100, int((current / total) * 100))) if total > 0 else 0
+            self.busy_state_changed.emit(True, message, pct, True)
+
+        def _on_result(exported: int) -> None:
+            self.status_message_requested.emit(
+                f"Exported {exported} records to {output_path.name}.",
+                4000,
+            )
+
+        def _on_cancelled(_partial: int) -> None:
+            self.status_message_requested.emit("JSON export cancelled.", 4000)
+
+        def _on_error(exc: Exception) -> None:
+            self.error_occurred.emit("Export Failed", str(exc))
+
+        def _on_finished() -> None:
+            self.busy_state_changed.emit(False, "", None, False)
+            self._update_action_states()
+
+        controller = self._task_manager.start_long_task(
+            _task,
+            on_progress=_on_progress,
+            on_result=_on_result,
+            on_cancelled=_on_cancelled,
+            on_error=_on_error,
+            on_finished=_on_finished,
+        )
+        self._update_action_states()
+        return controller
+
     def export_to_path(self, output_path: Path) -> int:
-        """Export all local records to a JSON file using DataSyncWorkflow."""
+        """Export all local records to a JSON file synchronously using DataSyncWorkflow."""
         if self._data_sync_workflow is None:
             self.error_occurred.emit("Unavailable", "Data sync workflow is not configured.")
             return 0
@@ -454,6 +619,10 @@ class LocalDataView(BaseView):
             4000,
         )
         return exported
+
+    def cancel_active_tasks(self) -> None:
+        """Request cooperative cancellation on all active background tasks."""
+        self._task_manager.cancel_all()
 
     def selected_record(self) -> RecordDto | None:
         """Return the RecordDto for the currently selected table row, or None."""
@@ -474,7 +643,7 @@ class LocalDataView(BaseView):
             "JSON Files (*.json);;All Files (*)",
         )
         if file_path:
-            self.export_to_path(Path(file_path))
+            self.export_json_async(Path(file_path))
 
     def _on_filters_changed(self) -> None:
         self._proxy_model.set_search_text(self._search_input.text())
@@ -553,10 +722,11 @@ class LocalDataView(BaseView):
         has_service = self._record_service is not None
         has_workflow = self._data_sync_workflow is not None
         has_selection = self.selected_record() is not None
+        has_long_task = self._task_manager.active_long_task_count() > 0
 
         self._add_button.setEnabled(has_service)
         self._edit_button.setEnabled(has_service and has_selection)
         self._delete_button.setEnabled(has_service and has_selection)
         self._refresh_button.setEnabled(has_service)
-        self._generate_button.setEnabled(has_workflow)
-        self._export_button.setEnabled(has_workflow)
+        self._generate_button.setEnabled(has_workflow and not has_long_task)
+        self._export_button.setEnabled(has_workflow and not has_long_task)
