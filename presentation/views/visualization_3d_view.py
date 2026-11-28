@@ -487,9 +487,7 @@ class Visualization3DView(BaseView):
         with QSignalBlocker(self._hierarchy_tree):
             self._hierarchy_tree.clear()
             for group in snapshot.groups:
-                group_item = QTreeWidgetItem(
-                    [f"{group.label} ({group.object_count})"]
-                )
+                group_item = QTreeWidgetItem([f"{group.label} ({group.object_count})"])
                 group_item.setData(0, Qt.ItemDataRole.UserRole, ("group", group.group_id))
                 self._tree_items_by_key[("group", group.group_id)] = group_item
 
@@ -605,11 +603,7 @@ class Visualization3DView(BaseView):
             self.refresh()
 
     def _update_inspector(self) -> None:
-        source_text = (
-            self._last_snapshot.source_label
-            if self._last_snapshot is not None
-            else "-"
-        )
+        source_text = self._last_snapshot.source_label if self._last_snapshot is not None else "-"
         object_id = self._bridge.selectedObjectId
         group_id = self._bridge.selectedGroupId
 
@@ -663,6 +657,4 @@ class Visualization3DView(BaseView):
 
         self._visual_state_combo.setEnabled(False)
         self._custom_color_btn.setEnabled(False)
-        self._reset_appearance_btn.setEnabled(
-            bool(self._color_overrides or self._state_overrides)
-        )
+        self._reset_appearance_btn.setEnabled(bool(self._color_overrides or self._state_overrides))

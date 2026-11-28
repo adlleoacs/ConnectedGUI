@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, StrEnum
 
 from domain.exceptions.domain_errors import DomainValidationError
 
@@ -12,7 +12,7 @@ MAX_TAGS = 10
 MAX_TAG_LENGTH = 32
 
 
-class RecordStatus(str, Enum):
+class RecordStatus(StrEnum):
     """Lifecycle status of a local data record."""
 
     ACTIVE = "active"

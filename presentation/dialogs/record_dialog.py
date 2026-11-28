@@ -239,9 +239,7 @@ class RecordFormDialog(QDialog):
             return
 
         request: CreateRecordRequest | UpdateRecordRequest = (
-            self.to_update_request()
-            if self._record is not None
-            else self.to_create_request()
+            self.to_update_request() if self._record is not None else self.to_create_request()
         )
         try:
             self._saved_record = self._on_save(request)

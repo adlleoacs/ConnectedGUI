@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import replace
-import json
 from pathlib import Path
 
 import pytest
@@ -197,7 +197,9 @@ def test_export_records_to_json_writes_valid_json_and_reports_progress(
     payload = json.loads(output_path.read_text(encoding="utf-8"))
     assert isinstance(payload, list)
     assert len(payload) == 7
-    expected_codes = [dto.code for dto in service.list_records(RecordQuery(page=1, page_size=50)).items]
+    expected_codes = [
+        dto.code for dto in service.list_records(RecordQuery(page=1, page_size=50)).items
+    ]
     assert [entry["code"] for entry in payload] == expected_codes
 
 

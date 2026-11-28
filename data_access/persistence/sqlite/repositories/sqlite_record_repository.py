@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 import sqlite3
+from collections.abc import Sequence
 
 from application.dto.record_dto import RecordQuery
 from application.exceptions import DatabaseError, ValidationError
@@ -18,8 +18,7 @@ from domain.exceptions.domain_errors import DuplicateEntityError, EntityNotFound
 from domain.rules.record_rules import normalize_code
 
 _RECORD_COLUMNS = (
-    "id, code, title, category, status, priority, "
-    "description, tags_json, created_at, updated_at"
+    "id, code, title, category, status, priority, description, tags_json, created_at, updated_at"
 )
 
 
@@ -154,9 +153,7 @@ class SqliteRecordRepository(RecordRepository):
                 (record_id,),
             ).fetchone()
             if row is None:
-                raise DatabaseError(
-                    f"Inserted record with id {record_id} could not be retrieved."
-                )
+                raise DatabaseError(f"Inserted record with id {record_id} could not be retrieved.")
             return row_to_data_record(row)
 
     def update(self, record: DataRecord) -> DataRecord:
@@ -189,18 +186,14 @@ class SqliteRecordRepository(RecordRepository):
                 ) from exc
 
             if cursor.rowcount == 0:
-                raise EntityNotFoundError(
-                    f"Record with id {record.id} was not found."
-                )
+                raise EntityNotFoundError(f"Record with id {record.id} was not found.")
 
             row = conn.execute(
                 f"SELECT {_RECORD_COLUMNS} FROM data_records WHERE id = ?;",
                 (record.id,),
             ).fetchone()
             if row is None:
-                raise DatabaseError(
-                    f"Updated record with id {record.id} could not be retrieved."
-                )
+                raise DatabaseError(f"Updated record with id {record.id} could not be retrieved.")
             return row_to_data_record(row)
 
     def delete(self, record_id: int) -> bool:
@@ -243,9 +236,7 @@ class SqliteRecordRepository(RecordRepository):
     def count(self) -> int:
         """Return total number of stored records."""
         with self._connection_manager.connect() as conn:
-            row = conn.execute(
-                "SELECT COUNT(*) AS total FROM data_records;"
-            ).fetchone()
+            row = conn.execute("SELECT COUNT(*) AS total FROM data_records;").fetchone()
             return int(row["total"]) if row is not None else 0
 
     def list_categories(self) -> list[str]:

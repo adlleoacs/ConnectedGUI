@@ -166,16 +166,32 @@ def test_build_scene_priority_geometry_scale_and_floor_alignment() -> None:
     by_code = {obj.code: obj for obj in snapshot.objects}
 
     assert by_code["P1"].geometry_type == "cube"
-    assert (by_code["P1"].scale_x, by_code["P1"].scale_y, by_code["P1"].scale_z) == (0.50, 0.55, 0.50)
+    assert (by_code["P1"].scale_x, by_code["P1"].scale_y, by_code["P1"].scale_z) == (
+        0.50,
+        0.55,
+        0.50,
+    )
 
     assert by_code["P2"].geometry_type == "cube"
-    assert (by_code["P2"].scale_x, by_code["P2"].scale_y, by_code["P2"].scale_z) == (0.56, 0.85, 0.56)
+    assert (by_code["P2"].scale_x, by_code["P2"].scale_y, by_code["P2"].scale_z) == (
+        0.56,
+        0.85,
+        0.56,
+    )
 
     assert by_code["P3"].geometry_type == "cylinder"
-    assert (by_code["P3"].scale_x, by_code["P3"].scale_y, by_code["P3"].scale_z) == (0.54, 1.15, 0.54)
+    assert (by_code["P3"].scale_x, by_code["P3"].scale_y, by_code["P3"].scale_z) == (
+        0.54,
+        1.15,
+        0.54,
+    )
 
     assert by_code["P4"].geometry_type == "cone"
-    assert (by_code["P4"].scale_x, by_code["P4"].scale_y, by_code["P4"].scale_z) == (0.60, 1.45, 0.60)
+    assert (by_code["P4"].scale_x, by_code["P4"].scale_y, by_code["P4"].scale_z) == (
+        0.60,
+        1.45,
+        0.60,
+    )
 
     for obj in snapshot.objects:
         assert obj.pos_y == pytest.approx(obj.scale_y * 50.0)

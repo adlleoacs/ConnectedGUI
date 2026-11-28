@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import asdict
 import json
-from pathlib import Path
 import tempfile
 import uuid
+from collections.abc import Callable
+from dataclasses import asdict
+from pathlib import Path
 
 from application.dto.record_dto import CreateRecordRequest, RecordQuery
 from application.exceptions import ValidationError
@@ -70,8 +70,7 @@ class DataSyncWorkflow:
                 category = _SAMPLE_CATEGORIES[(index - 1) % len(_SAMPLE_CATEGORIES)]
                 status = _SAMPLE_STATUSES[(index - 1) % len(_SAMPLE_STATUSES)]
                 priority = _SAMPLE_PRIORITIES[
-                    ((index - 1) + (index - 1) // len(_SAMPLE_STATUSES))
-                    % len(_SAMPLE_PRIORITIES)
+                    ((index - 1) + (index - 1) // len(_SAMPLE_STATUSES)) % len(_SAMPLE_PRIORITIES)
                 ]
                 if status == "archived" and priority == 4:
                     # Respect domain rule: archived records cannot have CRITICAL priority.
@@ -86,8 +85,7 @@ class DataSyncWorkflow:
                         status=status,
                         priority=priority,
                         description=(
-                            f"Generated {category.lower()} record {index} "
-                            f"from batch {run_token}."
+                            f"Generated {category.lower()} record {index} from batch {run_token}."
                         ),
                         tags=tags,
                     )

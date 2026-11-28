@@ -57,14 +57,19 @@ class InMemoryRecordRepository(RecordRepository):
                 or any(needle in tag.lower() for tag in item.tags)
             ]
 
-        sort_key = query.sort_by if query.sort_by in {
-            "id",
-            "code",
-            "title",
-            "category",
-            "status",
-            "priority",
-        } else "id"
+        sort_key = (
+            query.sort_by
+            if query.sort_by
+            in {
+                "id",
+                "code",
+                "title",
+                "category",
+                "status",
+                "priority",
+            }
+            else "id"
+        )
         items.sort(
             key=lambda item: getattr(item, sort_key),
             reverse=query.sort_descending,
@@ -141,9 +146,7 @@ def test_create_record_valid_normalizes_and_returns_dto() -> None:
 def test_create_record_duplicate_code_raises_conflict_error() -> None:
     """Creating a record whose normalized code already exists raises ConflictError."""
     service = _make_service()
-    service.create_record(
-        CreateRecordRequest(code="REC-001", title="First", category="Finance")
-    )
+    service.create_record(CreateRecordRequest(code="REC-001", title="First", category="Finance"))
 
     with pytest.raises(ConflictError):
         service.create_record(

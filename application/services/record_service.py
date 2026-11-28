@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from application.dto.record_dto import (
     CreateRecordRequest,
@@ -143,7 +143,7 @@ class RecordService:
 
     def create_record(self, request: CreateRecordRequest) -> RecordDto:
         """Validate, check for duplicate code, and create a new record."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         record = _build_validated_record(
             record_id=None,
             code=request.code,
@@ -172,7 +172,7 @@ class RecordService:
         if existing is None:
             raise NotFoundError(f"Record with id {request.id} was not found.")
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         record = _build_validated_record(
             record_id=existing.id,
             code=request.code,
@@ -189,9 +189,7 @@ class RecordService:
         if record.code != existing.code:
             duplicate = self._repository.get_by_code(record.code)
             if duplicate is not None and duplicate.id != existing.id:
-                raise ConflictError(
-                    f"A record with code '{record.code}' already exists."
-                )
+                raise ConflictError(f"A record with code '{record.code}' already exists.")
 
         try:
             updated = self._repository.update(record)
@@ -209,7 +207,7 @@ class RecordService:
         if not requests:
             return 0
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         records: list[DataRecord] = []
         seen_codes: set[str] = set()
 
@@ -227,9 +225,7 @@ class RecordService:
                 updated_at=now,
             )
             if record.code in seen_codes:
-                raise ConflictError(
-                    f"Duplicate code '{record.code}' found within bulk request."
-                )
+                raise ConflictError(f"Duplicate code '{record.code}' found within bulk request.")
             seen_codes.add(record.code)
             records.append(record)
 

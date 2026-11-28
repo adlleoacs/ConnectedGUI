@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 import re
+from collections.abc import Iterable
 
 from domain.exceptions.domain_errors import (
     BusinessRuleViolationError,
@@ -54,9 +54,7 @@ def _validate_length_range(
     """Record a field error if stripped value length is outside [min_len, max_len]."""
     length = len(value.strip())
     if length < min_len or length > max_len:
-        field_errors[field] = (
-            f"{label} must be between {min_len} and {max_len} characters."
-        )
+        field_errors[field] = f"{label} must be between {min_len} and {max_len} characters."
 
 
 def validate_data_record(
@@ -75,8 +73,7 @@ def validate_data_record(
     normalized_code = normalize_code(code)
     if not CODE_PATTERN.match(normalized_code):
         field_errors["code"] = (
-            "Code must be 2 to 32 characters (A-Z, 0-9, '_', '-') "
-            "and start with a letter or digit."
+            "Code must be 2 to 32 characters (A-Z, 0-9, '_', '-') and start with a letter or digit."
         )
 
     _validate_length_range(
@@ -118,9 +115,7 @@ def validate_data_record(
         raise DomainValidationError("Data record validation failed", field_errors)
 
     if status == RecordStatus.ARCHIVED and priority == RecordPriority.CRITICAL:
-        raise BusinessRuleViolationError(
-            "Archived records cannot have CRITICAL priority."
-        )
+        raise BusinessRuleViolationError("Archived records cannot have CRITICAL priority.")
 
 
 def validate_remote_item(
@@ -143,9 +138,7 @@ def validate_remote_item(
     )
 
     if len(body) > MAX_REMOTE_BODY_LENGTH:
-        field_errors["body"] = (
-            f"Body must be at most {MAX_REMOTE_BODY_LENGTH} characters."
-        )
+        field_errors["body"] = f"Body must be at most {MAX_REMOTE_BODY_LENGTH} characters."
 
     _validate_length_range(
         category,

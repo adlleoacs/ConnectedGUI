@@ -26,15 +26,9 @@ def apply(conn: sqlite3.Connection) -> None:
         );
         """
     )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_data_records_code ON data_records (code);"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_data_records_category ON data_records (category);"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_data_records_status ON data_records (status);"
-    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_data_records_code ON data_records (code);")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_data_records_category ON data_records (category);")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_data_records_status ON data_records (status);")
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_data_records_updated_at ON data_records (updated_at);"
     )

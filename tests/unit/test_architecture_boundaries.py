@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import ast
 import importlib
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -145,7 +145,7 @@ def test_no_circular_imports_in_project_modules() -> None:
 
     # Depth-first cycle detection across the project module dependency graph.
     unvisited, visiting, visited = 0, 1, 2
-    state: dict[str, int] = {mod: unvisited for mod in dependency_graph}
+    state: dict[str, int] = dict.fromkeys(dependency_graph, unvisited)
     cycles: list[list[str]] = []
 
     def _dfs(node: str, trail: list[str]) -> None:

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import logging
 import sys
+from collections.abc import Callable
 from types import TracebackType
-from typing import Callable
 
 ErrorCallback = Callable[[str, str], None]
 Excepthook = Callable[[type[BaseException], BaseException, TracebackType | None], object]

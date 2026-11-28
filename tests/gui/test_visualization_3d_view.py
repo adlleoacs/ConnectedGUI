@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
+import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QPushButton
-import pytest
 from pytestqt.qtbot import QtBot
 
 from application.dto.record_dto import CreateRecordRequest
@@ -240,7 +240,9 @@ def test_visualization_3d_color_schemes_and_appearance_overrides(
     demo_view.color_scheme_combo.setCurrentIndex(cat_idx)
     group_dto = demo_view.groups_model.get_group(flagged_obj.group_id)
     assert group_dto is not None
-    assert demo_view.objects_model.get_object(flagged_obj.object_id).color_hex == group_dto.color_hex
+    assert (
+        demo_view.objects_model.get_object(flagged_obj.object_id).color_hex == group_dto.color_hex
+    )
 
     # Custom color override + visual state override
     assert demo_view.set_object_custom_color(flagged_obj.object_id, "#123456") is True

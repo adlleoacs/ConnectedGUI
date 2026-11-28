@@ -38,7 +38,7 @@ class SqliteConnectionManager:
         conn = sqlite3.connect(
             target,
             isolation_level=None,
-            check_same_thread=False if self._is_memory else True,
+            check_same_thread=not self._is_memory,
         )
         try:
             conn.row_factory = sqlite3.Row
@@ -69,20 +69,12 @@ class SqliteConnectionManager:
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
         """Yield a configured SQLite connection and manage its lifecycle."""
-        lock_ctx: AbstractContextManager[object] = (
-            self._lock if self._is_memory else nullcontext()
-        )
+        lock_ctx: AbstractContextManager[object] = self._lock if self._is_memory else nullcontext()
         with lock_ctx:
             try:
-                conn = (
-                    self._get_memory_connection()
-                    if self._is_memory
-                    else self._open_connection()
-                )
+                conn = self._get_memory_connection() if self._is_memory else self._open_connection()
             except sqlite3.Error as exc:
-                raise DatabaseError(
-                    f"Failed to connect to SQLite database: {exc}"
-                ) from exc
+                raise DatabaseError(f"Failed to connect to SQLite database: {exc}") from exc
 
             try:
                 yield conn
@@ -103,17 +95,13 @@ class SqliteConnectionManager:
                 try:
                     conn.execute("BEGIN IMMEDIATE")
                 except sqlite3.Error as exc:
-                    raise DatabaseError(
-                        f"Failed to start SQLite transaction: {exc}"
-                    ) from exc
+                    raise DatabaseError(f"Failed to start SQLite transaction: {exc}") from exc
 
             try:
                 yield conn
             except BaseException as exc:
                 self._rollback_if_active(conn, started_tx)
-                if isinstance(exc, sqlite3.Error) and not isinstance(
-                    exc, sqlite3.IntegrityError
-                ):
+                if isinstance(exc, sqlite3.Error) and not isinstance(exc, sqlite3.IntegrityError):
                     raise DatabaseError(f"SQLite transaction failed: {exc}") from exc
                 raise
             else:
@@ -124,9 +112,7 @@ class SqliteConnectionManager:
                         self._rollback_if_active(conn, True)
                         if isinstance(exc, sqlite3.IntegrityError):
                             raise
-                        raise DatabaseError(
-                            f"Failed to commit SQLite transaction: {exc}"
-                        ) from exc
+                        raise DatabaseError(f"Failed to commit SQLite transaction: {exc}") from exc
 
     def close(self) -> None:
         """Close any persistent in-memory SQLite connection."""

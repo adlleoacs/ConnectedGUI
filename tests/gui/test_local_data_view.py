@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import pytest
 from PySide6.QtCore import QItemSelectionModel, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QMessageBox, QPushButton
-import pytest
 from pytestqt.qtbot import QtBot
 
 from application.dto.record_dto import CreateRecordRequest, RecordDto, RecordQuery
@@ -140,7 +140,9 @@ def test_record_table_model_granular_insert_update_and_remove(qtbot: QtBot) -> N
     assert model.data(model.index(2, 5)) == "4 - Critical"
 
     # Granular update
-    updated_record = _make_dto(2, code="REC-002", title="Updated Title", status="flagged", priority=3)
+    updated_record = _make_dto(
+        2, code="REC-002", title="Updated Title", status="flagged", priority=3
+    )
     with qtbot.waitSignal(model.dataChanged, timeout=1000) as update_blocker:
         updated = model.update_record(updated_record)
 
@@ -167,7 +169,7 @@ def test_record_table_model_granular_insert_update_and_remove(qtbot: QtBot) -> N
 
 
 def test_record_filter_proxy_model_filters_and_numeric_sorting() -> None:
-    """RecordFilterProxyModel supports text, category, status filters and numeric ID/Priority sort."""
+    """RecordFilterProxyModel supports text/category/status filters and numeric sorting."""
     source = RecordTableModel()
     records = [
         _make_dto(
@@ -218,14 +220,18 @@ def test_record_filter_proxy_model_filters_and_numeric_sorting() -> None:
 
     # Numeric ID sorting (1, 2, 10, 20 — NOT lexicographical 1, 10, 2, 20)
     proxy.sort(0, Qt.SortOrder.AscendingOrder)
-    assert [proxy.index(r, 0).data(RecordTableModel.RECORD_ROLE).id for r in range(proxy.rowCount())] == [
+    assert [
+        proxy.index(r, 0).data(RecordTableModel.RECORD_ROLE).id for r in range(proxy.rowCount())
+    ] == [
         1,
         2,
         10,
         20,
     ]
     proxy.sort(0, Qt.SortOrder.DescendingOrder)
-    assert [proxy.index(r, 0).data(RecordTableModel.RECORD_ROLE).id for r in range(proxy.rowCount())] == [
+    assert [
+        proxy.index(r, 0).data(RecordTableModel.RECORD_ROLE).id for r in range(proxy.rowCount())
+    ] == [
         20,
         10,
         2,

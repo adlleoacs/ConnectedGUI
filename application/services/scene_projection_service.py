@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
-import math
 
 from application.dto.record_dto import RecordDto, RecordQuery
 from application.dto.scene_dto import (
@@ -269,11 +269,7 @@ class SceneProjectionService:
                 )
                 pos_y = (scale_y * _PRIMITIVE_UNIT_HEIGHT) / 2.0
 
-                object_id = (
-                    f"rec-{record.id}"
-                    if record.id is not None
-                    else f"code-{record.code}"
-                )
+                object_id = f"rec-{record.id}" if record.id is not None else f"code-{record.code}"
                 resolved_color = color_map.get(object_id) or self._resolve_color(
                     record=record,
                     scheme=normalized_scheme,

@@ -48,7 +48,7 @@ class BearerTokenAuth:
         cleaned = self.token.strip()
         if not cleaned:
             return
-        value = f"Bearer {cleaned}".encode("utf-8")
+        value = f"Bearer {cleaned}".encode()
         request.setRawHeader(b"Authorization", value)
 
 
@@ -92,7 +92,7 @@ class BasicAuth:
         """Encode username and password into an Authorization Basic header."""
         _validate_header_string(self.username, "username")
         _validate_header_string(self.password, "password")
-        raw_credentials = f"{self.username}:{self.password}".encode("utf-8")
+        raw_credentials = f"{self.username}:{self.password}".encode()
         encoded = base64.b64encode(raw_credentials)
         request.setRawHeader(b"Authorization", b"Basic " + encoded)
 

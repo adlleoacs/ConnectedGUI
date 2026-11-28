@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import base64
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import socket
 import threading
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlparse
 
@@ -437,10 +437,7 @@ def test_rest_client_sends_auth_headers_verified_by_server(
     )
     ok, err = _await_outcome(qtbot, lambda s, e: client.get("/items", s, e))
     assert err == [] and len(ok) == 1
-    assert (
-        server.captured_requests[-1].headers.get("x-custom-api-key")
-        == "secret-api-key"
-    )
+    assert server.captured_requests[-1].headers.get("x-custom-api-key") == "secret-api-key"
 
     # BasicAuth
     client.configure(
@@ -451,10 +448,7 @@ def test_rest_client_sends_auth_headers_verified_by_server(
     ok, err = _await_outcome(qtbot, lambda s, e: client.get("/items", s, e))
     assert err == [] and len(ok) == 1
     expected_b64 = base64.b64encode(b"operator:p@ssword123").decode("ascii")
-    assert (
-        server.captured_requests[-1].headers.get("authorization")
-        == f"Basic {expected_b64}"
-    )
+    assert server.captured_requests[-1].headers.get("authorization") == f"Basic {expected_b64}"
 
 
 def test_rest_client_error_mapping_422_500_and_invalid_json(
@@ -482,9 +476,7 @@ def test_rest_client_error_mapping_422_500_and_invalid_json(
     )
     assert val_ok == []
     assert isinstance(val_err[0], ValidationError)
-    assert val_err[0].field_errors == {
-        "title": "Title is rejected by server policy."
-    }
+    assert val_err[0].field_errors == {"title": "Title is rejected by server policy."}
 
     # 500 -> NetworkError(status_code=500)
     err500_ok, err500_err = _await_outcome(

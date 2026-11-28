@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -40,7 +40,11 @@ def build_command(mode: str, output_dir: Path) -> list[str]:
         ]
     if mode == "pyside6-deploy":
         deploy_bin = Path(python_exe).with_name("pyside6-deploy")
-        executable = str(deploy_bin) if deploy_bin.exists() else (shutil.which("pyside6-deploy") or "pyside6-deploy")
+        executable = (
+            str(deploy_bin)
+            if deploy_bin.exists()
+            else (shutil.which("pyside6-deploy") or "pyside6-deploy")
+        )
         return [
             executable,
             str(PROJECT_ROOT / "main.py"),

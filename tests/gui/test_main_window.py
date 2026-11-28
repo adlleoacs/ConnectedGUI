@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton, QToolBar
-import pytest
 from pytestqt.qtbot import QtBot
 
 from application.dto.settings_dto import ApplicationSettingsDto
@@ -97,7 +97,7 @@ def test_dashboard_quick_action_buttons_navigate(
     main_window: MainWindow,
     qtbot: QtBot,
 ) -> None:
-    """Dashboard quick-navigation buttons switch to local_data, rest_api, visualization_3d, and settings."""
+    """Dashboard quick-navigation buttons switch to each registered feature route."""
     button_targets = [
         ("Open Local Database", "local_data"),
         ("Open REST API", "rest_api"),
@@ -111,9 +111,7 @@ def test_dashboard_quick_action_buttons_navigate(
         assert isinstance(dashboard_view, BaseView)
         assert dashboard_view.view_id == "dashboard"
 
-        buttons = {
-            btn.text(): btn for btn in dashboard_view.findChildren(QPushButton)
-        }
+        buttons = {btn.text(): btn for btn in dashboard_view.findChildren(QPushButton)}
         assert button_text in buttons
 
         with qtbot.waitSignal(main_window.view_changed, timeout=1000) as blocker:

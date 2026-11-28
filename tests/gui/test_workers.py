@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 import json
-from pathlib import Path
 import threading
 import time
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
+import pytest
 from PySide6.QtCore import Qt, QThread
 from PySide6.QtWidgets import QApplication
-import pytest
 from pytestqt.qtbot import QtBot
 
 from application.dto.settings_dto import ApplicationSettingsDto
@@ -379,9 +379,7 @@ def test_local_data_view_async_sample_generation_export_and_async_reload(
     exported_payload = json.loads(export_path.read_text(encoding="utf-8"))
     assert isinstance(exported_payload, list)
     assert len(exported_payload) == 600
-    assert {"code", "title", "category", "status", "priority"}.issubset(
-        exported_payload[0].keys()
-    )
+    assert {"code", "title", "category", "status", "priority"}.issubset(exported_payload[0].keys())
     assert f"Exported 600 records to {export_path.name}." in status_messages
 
 
@@ -414,7 +412,7 @@ def test_local_data_view_cancel_sample_generation_and_window_shutdown(
     assert window.task_manager.active_long_task_count() == 1
     assert window.status_indicator.cancel_button.isVisible() is True
 
-    # Cancel via the status indicator's Cancel button (emits cancel_requested -> task_manager.cancel_all)
+    # Cancel via the status indicator button (emits cancel_requested -> task_manager.cancel_all)
     qtbot.mouseClick(window.status_indicator.cancel_button, Qt.MouseButton.LeftButton)
     assert token.is_cancelled() is True
 

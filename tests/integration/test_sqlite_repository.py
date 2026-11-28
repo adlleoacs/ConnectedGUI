@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sqlite3
+from pathlib import Path
 
 import pytest
 
@@ -64,7 +64,8 @@ def test_sqlite_migrator_applies_v1_and_v2_idempotently(tmp_path: Path) -> None:
 
         with manager.connect() as conn:
             migration_rows = conn.execute(
-                "SELECT version, description, applied_at FROM schema_migrations ORDER BY version ASC;"
+                "SELECT version, description, applied_at "
+                "FROM schema_migrations ORDER BY version ASC;"
             ).fetchall()
             assert [int(row["version"]) for row in migration_rows] == [1, 2]
             assert all(str(row["applied_at"]).strip() for row in migration_rows)
@@ -167,10 +168,9 @@ def test_connection_manager_transaction_rollback_and_invalid_path(tmp_path: Path
             conn.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, label TEXT NOT NULL);")
             conn.execute("INSERT INTO items (label) VALUES ('committed');")
 
-        with pytest.raises(RuntimeError, match="forced failure"):
-            with manager.transaction() as conn:
-                conn.execute("INSERT INTO items (label) VALUES ('rolled_back');")
-                raise RuntimeError("forced failure")
+        with pytest.raises(RuntimeError, match="forced failure"), manager.transaction() as conn:
+            conn.execute("INSERT INTO items (label) VALUES ('rolled_back');")
+            raise RuntimeError("forced failure")
 
         with manager.connect() as conn:
             labels = [
@@ -185,9 +185,8 @@ def test_connection_manager_transaction_rollback_and_invalid_path(tmp_path: Path
     directory_as_db.mkdir()
     bad_manager = SqliteConnectionManager(directory_as_db)
     try:
-        with pytest.raises(DatabaseError, match="Failed to connect"):
-            with bad_manager.connect():
-                pass
+        with pytest.raises(DatabaseError, match="Failed to connect"), bad_manager.connect():
+            pass
     finally:
         bad_manager.close()
 
@@ -251,9 +250,7 @@ def test_sqlite_repository_crud_and_error_cases(
 
     second = sqlite_repo.create(_make_record("REC-02", title="Secondary Unit"))
     with pytest.raises(DuplicateEntityError):
-        sqlite_repo.update(
-            _make_record("REC-01", record_id=second.id, title="Colliding Code")
-        )
+        sqlite_repo.update(_make_record("REC-01", record_id=second.id, title="Colliding Code"))
 
     with pytest.raises(EntityNotFoundError):
         sqlite_repo.update(_make_record("MISSING-1", record_id=999999))
@@ -323,9 +320,7 @@ def test_sqlite_repository_list_filtering_sorting_pagination_and_aggregates(
     assert sqlite_repo.list_categories() == ["Engineering", "Finance", "Operations"]
 
     # Wildcard '%' in search_text must be escaped and match literally.
-    percent_items, percent_total = sqlite_repo.list_records(
-        RecordQuery(search_text="100%")
-    )
+    percent_items, percent_total = sqlite_repo.list_records(RecordQuery(search_text="100%"))
     assert percent_total == 2
     assert {item.code for item in percent_items} == {"ENG-001", "ENG-002"}
 
@@ -390,7 +385,7 @@ def test_sqlite_repository_bulk_create_and_atomic_rollback(
 def test_end_to_end_record_service_and_data_sync_workflow_with_sqlite(
     tmp_path: Path,
 ) -> None:
-    """RecordService + DataSyncWorkflow + SqliteRecordRepository generate and export 1,000 records."""
+    """RecordService, DataSyncWorkflow, and SqliteRecordRepository export 1,000 records."""
     manager = SqliteConnectionManager(tmp_path / "workflow.db")
     try:
         SqliteMigrator(manager).migrate()

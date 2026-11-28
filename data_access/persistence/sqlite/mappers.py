@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
 import sqlite3
+from datetime import UTC, datetime
 from typing import Any
 
 from application.exceptions import DatabaseError
@@ -43,7 +43,7 @@ def row_to_data_record(row: sqlite3.Row) -> DataRecord:
 
 def data_record_to_params(record: DataRecord) -> dict[str, Any]:
     """Convert a DataRecord entity into a named-parameter dictionary for SQLite."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     created_at = record.created_at if record.created_at is not None else now
     updated_at = record.updated_at if record.updated_at is not None else now
 

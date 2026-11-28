@@ -89,9 +89,7 @@ class DashboardView(BaseView):
         layout = QVBoxLayout(group)
 
         status_text = (
-            "Status: Connected"
-            if self._record_service is not None
-            else "Status: Not connected"
+            "Status: Connected" if self._record_service is not None else "Status: Not connected"
         )
         self._sqlite_status_label = QLabel(status_text, group)
         self._total_records_label = QLabel("Total Records: 0", group)

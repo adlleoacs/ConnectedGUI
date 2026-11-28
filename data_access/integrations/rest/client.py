@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import json
+from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QObject, QTimer, QUrl
@@ -350,9 +350,7 @@ class QtRestClient(QObject):
         self._active_handles.add(handle)
 
         timer.timeout.connect(handle.handle_timeout)
-        reply.finished.connect(
-            lambda: self._on_reply_finished(handle, reply)
-        )
+        reply.finished.connect(lambda: self._on_reply_finished(handle, reply))
         timer.start(self._timeout_ms)
         return handle
 

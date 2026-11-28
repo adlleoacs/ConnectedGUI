@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from concurrent.futures import ThreadPoolExecutor
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-from pathlib import Path
 import socket
 import sys
 import threading
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
@@ -87,7 +87,9 @@ class _FailureRestHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/error/malformed":
-            self._send_raw(200, b"<html><body>Not valid JSON</body></html>", content_type="text/html")
+            self._send_raw(
+                200, b"<html><body>Not valid JSON</body></html>", content_type="text/html"
+            )
             return
 
         self._send_json(404, {"detail": f"Endpoint '{path}' not found."})
@@ -126,7 +128,7 @@ def _await_rest_error(
 
 
 def test_large_dataset_5000_records_pagination_search_and_export(tmp_path: Path) -> None:
-    """5,200 records support pagination, filtered search, JSON export, and incremental model load."""
+    """5,200 records support pagination, filtered search, JSON export, and model fetchMore."""
     db_path = tmp_path / "data" / "scale_5200.db"
     manager = SqliteConnectionManager(db_path)
     try:
@@ -272,9 +274,8 @@ def test_sqlite_fault_resilience_rollback_and_invalid_path(tmp_path: Path) -> No
     dir_as_db = tmp_path / "not_a_database_file"
     dir_as_db.mkdir()
     bad_manager = SqliteConnectionManager(dir_as_db)
-    with pytest.raises(DatabaseError):
-        with bad_manager.connect():
-            pass
+    with pytest.raises(DatabaseError), bad_manager.connect():
+        pass
 
     # 2. Transactional rollback on duplicate code in bulk_create_records
     db_path = tmp_path / "data" / "fault_rollback.db"
@@ -297,7 +298,9 @@ def test_sqlite_fault_resilience_rollback_and_invalid_path(tmp_path: Path) -> No
             service.bulk_create_records(
                 [
                     CreateRecordRequest(code="BATCH-DUP-1", title="Valid First", category="Core"),
-                    CreateRecordRequest(code="BATCH-DUP-1", title="Duplicate Second", category="Core"),
+                    CreateRecordRequest(
+                        code="BATCH-DUP-1", title="Duplicate Second", category="Core"
+                    ),
                 ]
             )
         assert service.get_total_count() == 2
@@ -307,9 +310,15 @@ def test_sqlite_fault_resilience_rollback_and_invalid_path(tmp_path: Path) -> No
         with pytest.raises(ConflictError):
             service.bulk_create_records(
                 [
-                    CreateRecordRequest(code="ROLLBACK-1", title="Should Roll Back 1", category="Core"),
-                    CreateRecordRequest(code="ROLLBACK-2", title="Should Roll Back 2", category="Core"),
-                    CreateRecordRequest(code="BASE-001", title="Collides With Existing", category="Core"),
+                    CreateRecordRequest(
+                        code="ROLLBACK-1", title="Should Roll Back 1", category="Core"
+                    ),
+                    CreateRecordRequest(
+                        code="ROLLBACK-2", title="Should Roll Back 2", category="Core"
+                    ),
+                    CreateRecordRequest(
+                        code="BASE-001", title="Collides With Existing", category="Core"
+                    ),
                 ]
             )
         assert service.get_total_count() == 2

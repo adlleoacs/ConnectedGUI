@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
-import sqlite3
+from datetime import UTC, datetime
 
 from application.exceptions import DatabaseError
 from data_access.persistence.sqlite.connection import SqliteConnectionManager
@@ -75,9 +75,7 @@ class SqliteMigrator:
         except DatabaseError:
             raise
         except sqlite3.Error as exc:
-            raise DatabaseError(
-                f"Failed to read current SQLite schema version: {exc}"
-            ) from exc
+            raise DatabaseError(f"Failed to read current SQLite schema version: {exc}") from exc
 
     def migrate(self) -> list[int]:
         """Apply all pending migrations in ascending version order."""
@@ -91,9 +89,7 @@ class SqliteMigrator:
         except DatabaseError:
             raise
         except sqlite3.Error as exc:
-            raise DatabaseError(
-                f"Failed to inspect applied SQLite migrations: {exc}"
-            ) from exc
+            raise DatabaseError(f"Failed to inspect applied SQLite migrations: {exc}") from exc
 
         newly_applied: list[int] = []
         for migration in self._migrations:
@@ -110,7 +106,7 @@ class SqliteMigrator:
                         (
                             migration.version,
                             migration.description,
-                            datetime.now(timezone.utc).isoformat(),
+                            datetime.now(UTC).isoformat(),
                         ),
                     )
             except DatabaseError:

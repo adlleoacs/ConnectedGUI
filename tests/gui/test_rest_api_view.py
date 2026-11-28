@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
+import json
+import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import json
 from pathlib import Path
-import threading
 from typing import Any
 from urllib.parse import urlparse
 
+import pytest
 from PySide6.QtCore import QItemSelectionModel, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QDialogButtonBox, QLineEdit, QPushButton, QWidget
-import pytest
 from pytestqt.qtbot import QtBot
 
 from application.dto.record_dto import CreateRecordRequest
@@ -455,7 +455,10 @@ def test_rest_api_view_async_create_put_patch_and_delete(
         lambda: not view.has_active_request() and view.table_model.rowCount() == 2,
         timeout=3000,
     )
-    assert [view.table_model.item_at(i).id for i in range(view.table_model.rowCount())] == ["1", "2"]
+    assert [view.table_model.item_at(i).id for i in range(view.table_model.rowCount())] == [
+        "1",
+        "2",
+    ]
     assert "3" not in server.items
     assert server.captured_requests[-1].method == "DELETE"
     assert client.active_request_count == 0
@@ -544,7 +547,10 @@ def test_settings_view_updates_remote_item_service_configuration(
 ) -> None:
     """SettingsView applies base URL, timeout, and bearer auth to RemoteItemService."""
     server, _client, service, settings_dto = rest_wiring
-    _, base_url = server.server_address[0], f"http://{server.server_address[0]}:{server.server_address[1]}"
+    _, base_url = (
+        server.server_address[0],
+        f"http://{server.server_address[0]}:{server.server_address[1]}",
+    )
 
     view = SettingsView(settings_dto, remote_item_service=service)
     qtbot.addWidget(view)
