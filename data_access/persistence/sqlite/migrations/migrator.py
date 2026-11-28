@@ -115,7 +115,7 @@ class SqliteMigrator:
                     )
             except DatabaseError:
                 raise
-            except (sqlite3.Error, Exception) as exc:
+            except Exception as exc:
                 raise DatabaseError(
                     f"Failed to apply migration v{migration.version:03d} "
                     f"({migration.description}): {exc}"
