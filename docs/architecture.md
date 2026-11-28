@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-**Data Manager** is a modular PySide6 desktop application (`Python >=3.11`, `PySide6 >=6.12.0`) designed for local SQLite data management and asynchronous REST API integration. The codebase implements a strict five-layer architecture separating UI presentation, application orchestration, domain rules, external data adapters, and cross-cutting infrastructure across Phases 1–8.
+**Data Manager** is a modular PySide6 desktop application (`Python >=3.11`, `PySide6 >=6.12.0`) designed for local SQLite data management, asynchronous REST API integration, and interactive 3D scene visualization. The codebase implements a strict five-layer architecture separating UI presentation, application orchestration, domain rules, external data adapters, and cross-cutting infrastructure across Phases 1–9.
 
 ## 2. Layered Architecture
 
@@ -10,8 +10,8 @@ Each architectural layer is organized as a top-level Python package at the repos
 
 | Layer | Package | Primary Responsibility |
 | --- | --- | --- |
-| **Presentation** | `presentation/` | PySide6 windows, navigation widgets, views, dialogs, `QDataWidgetMapper` detail panels, Qt Model/View adapters, and `QThread`/`QThreadPool` workers. |
-| **Application** | `application/` | Use-case services (`RecordService`, `RemoteItemService`), multi-step workflows (`DataSyncWorkflow`), repository/gateway protocols, exceptions, and immutable DTOs. |
+| **Presentation** | `presentation/` | PySide6 windows, navigation widgets, views (including the `QtQuick3D` 3D viewport), QML scenes, dialogs, `QDataWidgetMapper` detail panels, Qt Model/View adapters, and `QThread`/`QThreadPool` workers. |
+| **Application** | `application/` | Use-case services (`RecordService`, `RemoteItemService`, `SceneProjectionService`), multi-step workflows (`DataSyncWorkflow`), repository/gateway protocols, exceptions, and immutable DTOs. |
 | **Domain** | `domain/` | Core entities (`DataRecord`, `RemoteItem`), value objects (`RecordStatus`, `RecordPriority`, `TagSet`), business rules, and domain exceptions free of framework or I/O dependencies. |
 | **Data Access** | `data_access/` | Concrete adapters for local SQLite persistence (`sqlite3`, WAL mode, schema migrations) and asynchronous REST API integration (`QNetworkAccessManager`). |
 | **Infrastructure** | `infrastructure/` | Composition root (`DependencyContainer`), typed configuration (`ConfigManager`), rotating-file logging, and global exception handling. |
@@ -68,16 +68,16 @@ flowchart TD
     INFRA --> DATA
 ```
 
-## 4. Module Inventory & Implementation Status (Phases 1–8)
+## 4. Module Inventory & Implementation Status (Phases 1–9)
 
 ### 4.1 Directory Structure
 
 ```text
 .
 ├── application/
-│   ├── dto/              # Immutable DTOs and request/response models
+│   ├── dto/              # Immutable DTOs (RecordDto, RemoteItemDto, ApplicationSettingsDto, Scene*Dto)
 │   ├── interfaces/       # RecordRepository, RemoteItemGateway, RequestHandle protocols
-│   ├── services/         # RecordService, RemoteItemService
+│   ├── services/         # RecordService, RemoteItemService, SceneProjectionService
 │   ├── workflows/        # DataSyncWorkflow
 │   └── exceptions.py     # ApplicationError hierarchy and domain error translation
 ├── data_access/
@@ -100,17 +100,18 @@ flowchart TD
 │   └── README.md         # Distribution and deployment guide
 ├── presentation/
 │   ├── dialogs/          # RecordFormDialog, RecordDetailPanel, RemoteItemFormDialog
-│   ├── models/           # RecordTableModel, RemoteItemTableModel, RecordFilterProxyModel
-│   ├── views/            # BaseView, DashboardView, LocalDataView, RestApiView, SettingsView
+│   ├── models/           # RecordTableModel, RemoteItemTableModel, RecordFilterProxyModel, SceneObjectListModel, SceneGroupListModel, Scene3DBridge
+│   ├── qml/              # QtQuick3D scene definitions (Scene3DView.qml)
+│   ├── views/            # BaseView, DashboardView, LocalDataView, RestApiView, Visualization3DView, SettingsView
 │   ├── widgets/          # NavigationSidebar, StatusIndicatorWidget
 │   ├── windows/          # MainWindow
 │   └── workers/          # LongRunningWorker, WorkerThreadController, FunctionRunnable, BackgroundTaskManager
 ├── tests/
-│   ├── unit/             # Domain, application, infrastructure, and AST boundary tests
+│   ├── unit/             # Domain, application, infrastructure, scene projection, and AST boundary tests
 │   ├── integration/      # SQLite WAL/migrations, REST client, and scale/reliability tests
-│   └── gui/              # Offscreen pytest-qt view, window, model, and worker tests
+│   └── gui/              # Offscreen pytest-qt view, window, 3D QtQuick3D, model, and worker tests
 ├── main.py               # Entry point and Composition Root bootstrap
-├── pyproject.toml        # Build metadata, console script entry point, pytest config
+├── pyproject.toml        # Build metadata, console script entry point, QML package-data, pytest config
 ├── requirements.txt
 └── requirements-dev.txt
 ```
@@ -128,12 +129,14 @@ All five application layers plus packaging are implemented and verified:
 
 - **`application/` (Implemented)**
   - `application/dto/record_dto.py`: `RecordDto`, `CreateRecordRequest`, `UpdateRecordRequest`, `RecordQuery`, `PagedResult`, `RemoteItemDto`, `CreateRemoteItemRequest`, `UpdateRemoteItemRequest`, `PatchRemoteItemRequest`, and `OperationResult`.
+  - `application/dto/scene_dto.py`: `SceneGroupDto`, `SceneObjectDto`, and `SceneSnapshotDto` immutable 3D spatial layout projections.
   - `application/dto/settings_dto.py`: `ApplicationSettingsDto` read-only settings projection (`app_name`, `app_version`, `database_path`, `rest_base_url`, `rest_timeout_ms`, `rest_auth_configured`, `log_level`, `log_file_path`).
   - `application/exceptions.py`: `ApplicationError`, `ValidationError`, `NotFoundError`, `ConflictError`, `DatabaseError`, `NetworkError`, and `translate_domain_error()`.
   - `application/interfaces/record_repository.py`: `RecordRepository` protocol.
   - `application/interfaces/remote_gateway.py`: `RequestHandle` and `RemoteItemGateway` protocols.
   - `application/services/record_service.py`: `RecordService` (CRUD, pagination, search/filtering, bulk operations).
   - `application/services/remote_item_service.py`: `RemoteItemService` (async REST operations, dynamic endpoint/base URL reconfiguration, request cancellation).
+  - `application/services/scene_projection_service.py`: `SceneProjectionService` grouping records by category into non-overlapping group platforms and priority-scaled 3D coordinates, with `status`/`priority`/`category` color schemes, custom color/state overrides, and a 16-item built-in demo layout fallback (`_default_demo_records()`).
   - `application/workflows/data_sync_workflow.py`: `DataSyncWorkflow` (chunked sample data generation and JSON export workflows with progress and cancellation support).
 
 - **`data_access/` (Implemented)**
@@ -149,10 +152,11 @@ All five application layers plus packaging are implemented and verified:
     - `mappers.py`: `dict_to_remote_item` and `remote_item_to_dict`.
 
 - **`presentation/` (Implemented)**
-  - `windows/main_window.py`: `MainWindow` coordinating navigation, busy/status indicator state, non-modal error reporting, and clean worker shutdown.
+  - `windows/main_window.py`: `MainWindow` coordinating navigation (including the `visualization_3d` route), busy/status indicator state, non-modal error reporting, and clean worker shutdown.
   - `widgets/navigation_sidebar.py` & `widgets/status_indicator.py`: `NavigationSidebar` and `StatusIndicatorWidget`.
-  - `views/`: `BaseView`, `DashboardView`, `LocalDataView`, `RestApiView`, and `SettingsView`.
-  - `models/`: `RecordTableModel` (with incremental `fetchMore` pagination and granular updates), `RemoteItemTableModel`, and `RecordFilterProxyModel`.
+  - `views/`: `BaseView`, `DashboardView`, `LocalDataView`, `RestApiView`, `Visualization3DView` (with `_ensure_qtquick_graphics_api()` for `offscreen`/`minimal` Software fallback, toolbar camera/color/group controls, `QTreeWidget` hierarchy, inspector, and appearance overrides), and `SettingsView`.
+  - `models/`: `RecordTableModel` (with incremental `fetchMore` pagination and granular updates), `RemoteItemTableModel`, `RecordFilterProxyModel`, and 3D QML models/bridge (`SceneObjectListModel`, `SceneGroupListModel`, `Scene3DBridge`).
+  - `qml/Scene3DView.qml`: `QtQuick3D` `View3D` scene with dual `OrthographicCamera` (isometric) & `PerspectiveCamera`, orbit/pan/zoom input handling, `view3d.pick()` raycast mouse picking, group base plates, object geometries (`cube`, `cylinder`, `sphere`, `cone`), floating selection halo, technical HUD, and loading overlay.
   - `dialogs/`: `RecordFormDialog`, `RecordDetailPanel` (using `QDataWidgetMapper`), and `RemoteItemFormDialog`.
   - `workers/`: `CancellationToken`, `LongRunningWorker`, `WorkerThreadController`, `RunnableSignals`, `FunctionRunnable`, and `BackgroundTaskManager` for lifecycle-managed `QThread` and `QThreadPool` execution.
 
@@ -160,20 +164,21 @@ All five application layers plus packaging are implemented and verified:
   - `configuration/settings.py`: `DatabaseConfig`, `RestApiConfig`, `LoggingConfig`, `UiConfig`, `AppConfig`, and `ConfigManager` (JSON config + `DATAMANAGER_*` env overrides + `get_rest_token()` + `to_settings_dto()`).
   - `logging/logger.py`: `ROOT_LOGGER_NAME = "datamanager"`, `LOG_FORMAT`, `configure_logging()` (console + UTF-8 `RotatingFileHandler`), `get_logger()`, and `shutdown_logging()`.
   - `error_handling.py`: `install_exception_hook()` for centralized uncaught exception logging and UI forwarding.
-  - `dependency_container.py`: `DependencyContainer` wiring configuration, logging, SQLite migrations (`v001`–`v002`), `RecordService`, `DataSyncWorkflow`, and lazy `RemoteItemService`, with clean resource shutdown.
+  - `dependency_container.py`: `DependencyContainer` wiring configuration, logging, SQLite migrations (`v001`–`v002`), `RecordService`, `DataSyncWorkflow`, `scene_projection_service` (`SceneProjectionService`), and lazy `RemoteItemService`, with clean resource shutdown.
 
 - **`packaging/` & Entry Point (Implemented)**
-  - `main.py`: `create_application()` and `main()`.
-  - `pyproject.toml`: `setuptools` build backend, package discovery (`domain*`, `application*`, `data_access*`, `presentation*`, `infrastructure*`), `main` module, and `[project.scripts]` entry point `data-manager = "main:main"`.
+  - `main.py`: `create_application()` (configuring `QQuick3D.idealSurfaceFormat(4)` on desktop platforms) and `main()`.
+  - `pyproject.toml`: `setuptools` build backend, package discovery (`domain*`, `application*`, `data_access*`, `presentation*`, `infrastructure*`), `[tool.setuptools.package-data] presentation = ["qml/*.qml"]`, `main` module, and `[project.scripts]` entry point `data-manager = "main:main"`.
   - `packaging/build.py` & `packaging/README.md`: Automation and documentation for `--mode editable`, `--mode wheel`, and `--mode pyside6-deploy`.
 
 ## 5. Native PySide6 Technology Strategy
 
-To keep `PySide6>=6.12.0` as the sole runtime dependency in `pyproject.toml` and `requirements.txt`, the UI and concurrency layers rely strictly on native Qt mechanisms:
+To keep `PySide6>=6.12.0` as the sole runtime dependency in `pyproject.toml` and `requirements.txt`, the UI, 3D visualization, and concurrency layers rely strictly on native Qt mechanisms:
 
-- **Model/View Architecture (`presentation/models/`, `presentation/views/`)**: `RecordTableModel`, `RemoteItemTableModel`, and `RecordFilterProxyModel` pair with `QTableView` and `QDataWidgetMapper` (`RecordDetailPanel`) for incremental pagination, filtering, numeric sorting, and synchronized detail inspection.
-- **Signals & Slots**: Views, `MainWindow`, `QtRestClient`, and background workers communicate exclusively via typed Qt `Signal` / `Slot` connections.
-- **Background Concurrency (`QThread` / `QThreadPool` in `presentation/workers/`)**: `LongRunningWorker` / `WorkerThreadController` (`QThread`) and `FunctionRunnable` (`QThreadPool`), coordinated by `BackgroundTaskManager`, offload sample generation, JSON export, and async queries off the GUI thread with cooperative `CancellationToken` support.
+- **Model/View Architecture (`presentation/models/`, `presentation/views/`)**: `RecordTableModel`, `RemoteItemTableModel`, `RecordFilterProxyModel`, `SceneObjectListModel`, and `SceneGroupListModel` pair with `QTableView`, `QDataWidgetMapper` (`RecordDetailPanel`), and `QtQuick3D` `Repeater3D` delegates for incremental updates without unnecessary model resets.
+- **Signals & Slots**: Views, `MainWindow`, `QtRestClient`, `Scene3DBridge`, and background workers communicate exclusively via typed Qt `Signal` / `Slot` connections.
+- **3D Rendering (`PySide6.QtQuick3D` + `QQuickWidget`)**: `Visualization3DView` embeds `presentation/qml/Scene3DView.qml` inside a `QQuickWidget`, binding `SceneObjectListModel`, `SceneGroupListModel`, and `Scene3DBridge` as QML context properties for hardware-accelerated desktop 3D rendering and `Software` rasterization under headless QPA platforms.
+- **Background Concurrency (`QThread` / `QThreadPool` in `presentation/workers/`)**: `LongRunningWorker` / `WorkerThreadController` (`QThread`) and `FunctionRunnable` (`QThreadPool`), coordinated by `BackgroundTaskManager`, offload sample generation, JSON export, async queries, and 3D scene projection (`refresh_async()`) off the GUI thread with cooperative `CancellationToken` support.
 - **Asynchronous Networking (`QNetworkAccessManager`)**: `QtRestClient` executes non-blocking HTTP CRUD requests (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) on Qt's event loop with configurable timeouts (`RestApiConfig.timeout_ms`) and per-request cancellation via `CancellableRequestHandle`.
 
 ## 6. Architectural Decision Records (ADRs)
@@ -201,3 +206,9 @@ To keep `PySide6>=6.12.0` as the sole runtime dependency in `pyproject.toml` and
 - **Context**: Desktop users need persistent local preferences (database path, REST base URL, logging level, window geometry) without risking plaintext API secrets being committed to version control or written into user config files.
 - **Decision**: Store only non-secret configuration in `config/settings.json` via `ConfigManager.save()`, read the REST authentication token exclusively from the environment variable named by `RestApiConfig.token_env_var` (default: `DATAMANAGER_REST_API_TOKEN`) via `ConfigManager.get_rest_token()`, and pass only `ApplicationSettingsDto` (with `rest_auth_configured: bool`) to the Presentation layer.
 - **Consequences**: Secret tokens never touch JSON configuration files or UI state objects, while Presentation can still display whether authentication is configured.
+
+### ADR-005: Native `PySide6.QtQuick3D` + QML via `QQuickWidget` for 3D Visualization
+- **Status**: Accepted
+- **Context**: Section 10 requires an interactive 3D spatial visualization module with isometric and perspective cameras, mouse picking, dynamic SQLite synchronization, and headless testability without introducing third-party 3D/OpenGL dependencies.
+- **Decision**: Implement the 3D scene using native `PySide6.QtQuick3D` (`presentation/qml/Scene3DView.qml`) embedded inside a `QQuickWidget` (`Visualization3DView`), backed by Python `QAbstractListModel` adapters (`SceneObjectListModel`, `SceneGroupListModel`) and `Scene3DBridge`. Configure `QSurfaceFormat.setDefaultFormat(QQuick3D.idealSurfaceFormat(4))` on desktop displays in `main.py` and fall back to `QSGRendererInterface.GraphicsApi.Software` via `_ensure_qtquick_graphics_api()` when `QGuiApplication.platformName()` is `offscreen` or `minimal`.
+- **Consequences**: Preserves the zero-extra-dependency runtime strategy (`PySide6>=6.12.0`), keeps layout computation cleanly separated in `application/services/scene_projection_service.py`, and enables deterministic `pytest-qt` QML/3D verification in headless CI environments.

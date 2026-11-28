@@ -5,7 +5,7 @@
 ## 1. Current Status
 
 - **Project**: `data-manager` (`Data Manager` v`0.1.0`)
-- **Current Phase**: `Phase 8 — Packaging (Completed — All Phases 1–8 Verified)`
+- **Current Phase**: `Phase 9 (Section 10) — 3D Visualization Module (Completed — All Phases 1–9 Verified)`
 - **Target Runtime**: Python `>=3.11`, `PySide6 >=6.12.0`
 - **Next Checkpoint**: `Release / Deployment Ready`
 
@@ -29,9 +29,27 @@
 | **NFR-02** | **Non-Blocking UI Thread**: Keep database, bulk workflows, and REST I/O off the Qt main thread via `LongRunningWorker`/`WorkerThreadController`, `FunctionRunnable`, `BackgroundTaskManager`, and `QNetworkAccessManager`. | Verified in `tests/gui/test_workers.py` and `tests/gui/test_rest_api_view.py`. | Phases 4–7 | **Completed / Verified** |
 | **NFR-03** | **Credential & Secret Hygiene**: Never persist REST tokens in `config/settings.json`; read `DATAMANAGER_REST_API_TOKEN` from environment and expose only `rest_auth_configured: bool` to Presentation. | Verified in `tests/unit/test_configuration.py` (ADR-004). | Phase 1 | **Completed / Verified** |
 | **NFR-04** | **Observability & Crash Safety**: Idempotent console + `RotatingFileHandler` logging (`logs/datamanager.log`) and global `sys.excepthook` error routing to `MainWindow.show_error()`. | Verified in `tests/unit/test_logging.py`, `tests/unit/test_error_handling.py`, and `tests/integration/test_reliability_and_scale.py`. | Phase 1, 7 | **Completed / Verified** |
-| **NFR-05** | **Headless CI & Packaging Readiness**: Full `pytest` + `pytest-qt` execution under `QT_QPA_PLATFORM=offscreen` plus wheel/console-script packaging (`data-manager`). | Verified via `QT_QPA_PLATFORM=offscreen venv/bin/pytest -v` (**153 passed**) and wheel/external CWD launch smoke check. | Phases 1–8 | **Completed / Verified** |
+| **NFR-05** | **Headless CI & Packaging Readiness**: Full `pytest` + `pytest-qt` execution under `QT_QPA_PLATFORM=offscreen` plus wheel/console-script packaging (`data-manager`, including `presentation/qml/*.qml`). | Verified via `QT_QPA_PLATFORM=offscreen venv/bin/pytest -v` (**164 passed**) and wheel/external CWD launch smoke check. | Phases 1–9 | **Completed / Verified** |
 
-## 3. Incremental Roadmap & Checkpoints (Phases 1–8)
+### 2.3 Section 10 — 3D Visualization Functional Requirements (`FR-3D-01`–`FR-3D-13`)
+
+| ID | Requirement | Implementation & Verification | Status |
+| --- | --- | --- | --- |
+| **FR-3D-01** | Dedicated **3D Visualization** tab and sidebar navigation route (`visualization_3d`) in `MainWindow`. | `MainWindow.visualization_3d_view`, `NavigationSidebar`, `DependencyContainer.scene_projection_service`. | **Completed / Verified** |
+| **FR-3D-02** | Category-grouped non-overlapping 3D spatial layout (`SceneGroupDto`, `SceneObjectDto`, `SceneSnapshotDto`). | `SceneProjectionService.build_scene()` verified in `test_build_scene_groups_by_category_and_avoids_overlap`. | **Completed / Verified** |
+| **FR-3D-03** | Priority-driven 3D primitive geometry (`cube`, `cylinder`, `cone`; plus `sphere` in QML) and floor-aligned Y elevation. | `SceneProjectionService._PRIORITY_GEOMETRY` & `Scene3DView.qml` verified in `test_build_scene_priority_geometry_scale_and_floor_alignment`. | **Completed / Verified** |
+| **FR-3D-04** | Built-in 16-object / 4-group modular demo layout when SQLite is empty, transitioning dynamically to live SQLite records when populated. | `SceneProjectionService.load_scene()` & `_default_demo_records()` verified in `test_load_scene_demo_fallback_and_live_record_service` and `test_visualization_3d_dynamic_sqlite_refresh_and_refresh_async`. | **Completed / Verified** |
+| **FR-3D-05** | Dual projection camera rig (`OrthographicCamera` isometric default + `PerspectiveCamera`) with runtime switching. | `Scene3DView.qml`, `Scene3DBridge.setCameraMode()`, and `projection_combo` verified in `test_visualization_3d_camera_mode_orbit_zoom_pan_presets_and_reset`. | **Completed / Verified** |
+| **FR-3D-06** | Interactive orbit, pan, zoom, grid toggle, and preset camera views (`Reset Camera`, `Top View`, `Zoom In`, `Zoom Out`). | `Scene3DView.qml` (`MouseArea`, `WheelHandler`) and `Scene3DBridge` (`orbit`, `pan`, `zoom`, `applyPresetView`, `resetCamera`, `setGridVisible`). | **Completed / Verified** |
+| **FR-3D-07** | Raycast mouse picking (`view3d.pick()`) for 3D objects and group platforms, background click deselection, and floating selection halo. | `Scene3DView.qml` (`objectIdRole`, `groupIdRole`, selection halo disc) and `Scene3DBridge` (`selectObject`, `selectGroup`, `clearSelection`). | **Completed / Verified** |
+| **FR-3D-08** | QML-bound `QAbstractListModel` adapters emitting granular `dataChanged` signals for selection and appearance changes without full model resets. | `SceneObjectListModel`, `SceneGroupListModel`, and `Scene3DBridge` verified in `test_visualization_3d_selection_models_emit_data_changed_and_populate_inspector`. | **Completed / Verified** |
+| **FR-3D-09** | Synchronized `QTreeWidget` scene hierarchy, group selector combo, and `Selected Object` inspector panel. | `Visualization3DView.hierarchy_tree`, `group_combo`, and `inspector_fields` (`code`, `title`, `group`, `status`, `priority`, `geometry`, `coordinates`, `visual_state`, `tags`, `description`, `source`). | **Completed / Verified** |
+| **FR-3D-10** | Configurable color schemes (`status`, `priority`, `category`) plus per-object custom color (`QColorDialog`) and visual state overrides (`normal`, `highlighted`, `warning`, `muted`). | `Visualization3DView` (`color_scheme_combo`, `set_object_custom_color`, `set_object_visual_state`, `reset_object_appearance`) verified in `test_visualization_3d_color_schemes_and_appearance_overrides`. | **Completed / Verified** |
+| **FR-3D-11** | Non-blocking asynchronous 3D scene projection with QML HUD loading overlay. | `Visualization3DView.refresh_async()` via `BackgroundTaskManager.run_in_pool()` and `bridge.isLoading` overlay verified in `test_visualization_3d_dynamic_sqlite_refresh_and_refresh_async`. | **Completed / Verified** |
+| **FR-3D-12** | Headless CI `offscreen`/`minimal` `Software` graphics fallback alongside `QQuick3D.idealSurfaceFormat(4)` on desktop displays. | `_ensure_qtquick_graphics_api()` in `visualization_3d_view.py` and `main.py` verified in `test_visualization_3d_view_loads_qml_ready_without_errors`. | **Completed / Verified** |
+| **FR-3D-13** | Distribution packaging of QML assets and full automated unit + `pytest-qt` test coverage. | `pyproject.toml` (`presentation = ["qml/*.qml"]`), `tests/unit/test_scene_projection_service.py`, and `tests/gui/test_visualization_3d_view.py`. | **Completed / Verified** |
+
+## 3. Incremental Roadmap & Checkpoints (Phases 1–9)
 
 | Phase | Name | Scope & Checkpoint Exit Criteria | Status |
 | --- | --- | --- | --- |
@@ -43,15 +61,16 @@
 | **Phase 6** | **Presentation Views & Model/View** | `MainWindow`, `NavigationSidebar`, `StatusIndicatorWidget`, `DashboardView`, `LocalDataView`, `RestApiView`, `SettingsView`, Qt table/proxy models, dialogs, `QDataWidgetMapper` detail panel, and `main.py`. | **Completed** |
 | **Phase 7** | **Background Workers & Reliability** | `LongRunningWorker`, `WorkerThreadController`, `FunctionRunnable`, `BackgroundTaskManager`, async bulk generation/export/query integration, 5k-row scale, WAL concurrency, and network/DB fault tests. | **Completed** |
 | **Phase 8** | **Packaging** | `pyproject.toml` `setuptools` build config & `data-manager` console script, `packaging/build.py` (`editable`, `wheel`, `pyside6-deploy`), `packaging/README.md`, and final documentation. | **Completed** |
+| **Phase 9** | **3D Visualization Module** | Section 10 `SceneProjectionService`, `Scene*Dto`, `SceneObjectListModel`, `SceneGroupListModel`, `Scene3DBridge`, `Scene3DView.qml` (`QtQuick3D`), `Visualization3DView`, `MainWindow` 3D tab, QML package-data, and unit/GUI tests. | **Completed** |
 
-## 4. Agent Deliverables & Architectural Decisions (Phases 1–8)
+## 4. Agent Deliverables & Architectural Decisions (Phases 1–9)
 
-| Agent / Role | Deliverables Across Phases 1–8 | Integration Status |
+| Agent / Role | Deliverables Across Phases 1–9 | Integration Status |
 | --- | --- | --- |
-| **Orchestrator / Core** | Repository structure, `pyproject.toml` (`setuptools` + `data-manager` script), `domain/` (`DataRecord`, `RemoteItem`, value objects, rules, exceptions), `application/` (DTOs, protocols, `RecordService`, `RemoteItemService`, `DataSyncWorkflow`, `exceptions.py`), `data_access/` (SQLite WAL + `v001`/`v002` migrations + `QtRestClient` + `AuthStrategy`), `infrastructure/` (`ConfigManager`, `logger`, `error_handling`, `DependencyContainer`), and `packaging/` (`build.py`, `README.md`). | **Completed & Integrated** |
-| **GUI Agent** | `main.py`, `MainWindow`, `NavigationSidebar`, `StatusIndicatorWidget`, `BaseView`, `DashboardView`, `LocalDataView`, `RestApiView`, `SettingsView`, `RecordTableModel`, `RemoteItemTableModel`, `RecordFilterProxyModel`, `RecordFormDialog`, `RecordDetailPanel` (`QDataWidgetMapper`), `RemoteItemFormDialog`, and `presentation/workers/` (`LongRunningWorker`, `WorkerThreadController`, `FunctionRunnable`, `BackgroundTaskManager`). | **Completed & Integrated** |
-| **Testing Agent** | Comprehensive unit (`tests/unit/`), integration (`tests/integration/`), and offscreen `pytest-qt` GUI (`tests/gui/`) test suites covering AST boundaries, domain/services/workflows, SQLite WAL/scale/faults, REST auth/cancellation/errors, and UI views/workers. | **Completed & Passing (153/153)** |
-| **Documentation Agent** | `docs/architecture.md`, `docs/development_tracking.md`, and `README.md` finalized for Phases 1–8. | **Completed** |
+| **Orchestrator / Core** | Repository structure, `pyproject.toml` (`setuptools`, `data-manager` script, `qml/*.qml` package-data), `domain/` (`DataRecord`, `RemoteItem`, value objects, rules, exceptions), `application/` (DTOs, protocols, `RecordService`, `RemoteItemService`, `SceneProjectionService`, `DataSyncWorkflow`, `exceptions.py`), `data_access/` (SQLite WAL + `v001`/`v002` migrations + `QtRestClient` + `AuthStrategy`), `infrastructure/` (`ConfigManager`, `logger`, `error_handling`, `DependencyContainer`), and `packaging/` (`build.py`, `README.md`). | **Completed & Integrated** |
+| **GUI Agent** | `main.py`, `MainWindow`, `NavigationSidebar`, `StatusIndicatorWidget`, `BaseView`, `DashboardView`, `LocalDataView`, `RestApiView`, `Visualization3DView`, `SettingsView`, `RecordTableModel`, `RemoteItemTableModel`, `RecordFilterProxyModel`, `SceneObjectListModel`, `SceneGroupListModel`, `Scene3DBridge`, `Scene3DView.qml`, `RecordFormDialog`, `RecordDetailPanel` (`QDataWidgetMapper`), `RemoteItemFormDialog`, and `presentation/workers/` (`LongRunningWorker`, `WorkerThreadController`, `FunctionRunnable`, `BackgroundTaskManager`). | **Completed & Integrated** |
+| **Testing Agent** | Comprehensive unit (`tests/unit/`), integration (`tests/integration/`), and offscreen `pytest-qt` GUI (`tests/gui/`) test suites covering AST boundaries, domain/services/workflows, `SceneProjectionService`, SQLite WAL/scale/faults, REST auth/cancellation/errors, UI views/workers, and `QtQuick3D` `Visualization3DView`. | **Completed & Passing (164/164)** |
+| **Documentation Agent** | `docs/architecture.md`, `docs/development_tracking.md`, and `README.md` finalized for Phases 1–9. | **Completed** |
 
 ### 4.1 Architectural Decision Records
 
@@ -61,6 +80,7 @@
 | **ADR-002** | Generic reusable domain (`DataRecord` / `RemoteItem`) for Phases 2–5 | Accepted |
 | **ADR-003** | AST-based automated layer dependency boundary verification | Accepted |
 | **ADR-004** | Non-secret JSON configuration with environment-variable credential lookup (`DATAMANAGER_REST_API_TOKEN`) | Accepted |
+| **ADR-005** | Native `PySide6.QtQuick3D` + QML via `QQuickWidget` with `Software` fallback for headless QPA | Accepted |
 
 ## 5. Test Results & Packaging Verification
 
@@ -70,11 +90,11 @@
   ```bash
   QT_QPA_PLATFORM=offscreen venv/bin/pytest -v
   ```
-- **Observed Result**: **153 passed** (exit code `0`) on Python `3.14.10` / `PySide6 6.12.0` / `pytest 9.2.0` / `pytest-qt 4.5.0`.
+- **Observed Result**: **164 passed** (exit code `0`) on Python `3.14.10` / `PySide6 6.12.0` / `pytest 9.2.0` / `pytest-qt 4.5.0`.
 - **Suite Breakdown**:
-  - `tests/unit/`: **109 passed** (`test_architecture_boundaries.py`, `test_configuration.py`, `test_dependency_container.py`, `test_domain.py`, `test_error_handling.py`, `test_logging.py`, `test_record_service.py`, `test_remote_item_service.py`, `test_workflows.py`).
+  - `tests/unit/`: **115 passed** (`test_architecture_boundaries.py`, `test_configuration.py`, `test_dependency_container.py`, `test_domain.py`, `test_error_handling.py`, `test_logging.py`, `test_record_service.py`, `test_remote_item_service.py`, `test_scene_projection_service.py`, `test_workflows.py`).
   - `tests/integration/`: **18 passed** (`test_sqlite_repository.py`, `test_rest_client.py`, `test_reliability_and_scale.py` covering 5,000-row pagination/search/export, concurrent SQLite WAL reads/writes, rollback/invalid-path resilience, REST 401/403/404/503/timeout/connection-refused handling, and `sys.excepthook` integration).
-  - `tests/gui/`: **26 passed** (`test_main_window.py`, `test_local_data_view.py`, `test_rest_api_view.py`, `test_workers.py` covering Model/View rendering, pagination, CRUD dialogs, async REST views, cancellation, `QThread` workers, `QThreadPool` runnables, and shutdown).
+  - `tests/gui/`: **31 passed** (`test_main_window.py`, `test_local_data_view.py`, `test_rest_api_view.py`, `test_visualization_3d_view.py`, `test_workers.py` covering Model/View rendering, pagination, CRUD dialogs, async REST views, cancellation, `QThread` workers, `QThreadPool` runnables, `QtQuick3D` scene loading/camera/picking/inspector/async SQLite sync, and shutdown).
 
 ### 5.2 Packaging & External Launch Smoke Check
 
@@ -103,3 +123,9 @@
 | `feb814a` | `test(workers): add pytest-qt suite for QThread workers, QThreadPool, progress, and cancellation` | Phase 7 |
 | `1c55226` | `test(reliability): add 5k-row scale, concurrent SQLite WAL, and network/DB fault tests` | Phase 7 |
 | `f0f7b97` | `build(packaging): add setuptools entry point, build helper, and deployment guide` | Phase 8 |
+| `f69ae0b` | `docs: finalize architecture, README, and Phase 1-8 development tracking` | Phase 8 |
+| `ad0c535` | `feat(application-3d): add 3D scene DTOs and SceneProjectionService` | Phase 9 |
+| `3b468eb` | `feat(presentation-3d): add QAbstractListModel scene models and Scene3DBridge` | Phase 9 |
+| `a5ad0d6` | `feat(qml-3d): implement QtQuick3D perspective/isometric scene, picking, and camera rig` | Phase 9 |
+| `8cece35` | `feat(presentation-3d): add Visualization3DView inspector and MainWindow 3D tab` | Phase 9 |
+| `e5ba8b6` | `test(3d): add unit and pytest-qt suite for SceneProjectionService and 3D Visualization` | Phase 9 |
