@@ -169,11 +169,15 @@ class DashboardView(BaseView):
         rest_button = QPushButton("Open REST API", group)
         rest_button.clicked.connect(lambda: self.navigation_requested.emit("rest_api"))
 
+        viz_button = QPushButton("Open 3D Visualization", group)
+        viz_button.clicked.connect(lambda: self.navigation_requested.emit("visualization_3d"))
+
         settings_button = QPushButton("Open Settings", group)
         settings_button.clicked.connect(lambda: self.navigation_requested.emit("settings"))
 
         layout.addWidget(local_button)
         layout.addWidget(rest_button)
+        layout.addWidget(viz_button)
         layout.addWidget(settings_button)
         layout.addStretch(1)
         return group

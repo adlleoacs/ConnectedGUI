@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import sys
 
 from PySide6.QtCore import QTimer
+from PySide6.QtGui import QSurfaceFormat
+from PySide6.QtQuick3D import QQuick3D
 from PySide6.QtWidgets import QApplication
 
 from infrastructure.dependency_container import DependencyContainer
@@ -16,6 +19,9 @@ def create_application(
     argv: list[str] | None = None,
 ) -> tuple[QApplication, DependencyContainer, MainWindow]:
     """Initialize Qt application, dependency container, and main window."""
+    if os.environ.get("QT_QPA_PLATFORM") not in {"offscreen", "minimal"}:
+        QSurfaceFormat.setDefaultFormat(QQuick3D.idealSurfaceFormat(4))
+
     existing_app = QApplication.instance()
     if isinstance(existing_app, QApplication):
         app = existing_app
@@ -35,6 +41,7 @@ def create_application(
         record_service=container.record_service,
         remote_item_service=container.remote_item_service,
         data_sync_workflow=container.data_sync_workflow,
+        scene_projection_service=container.scene_projection_service,
     )
 
     def _forward_error(title: str, message: str) -> None:

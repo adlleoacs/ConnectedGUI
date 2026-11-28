@@ -17,12 +17,14 @@ from PySide6.QtWidgets import (
 from application.dto.settings_dto import ApplicationSettingsDto
 from application.services.record_service import RecordService
 from application.services.remote_item_service import RemoteItemService
+from application.services.scene_projection_service import SceneProjectionService
 from application.workflows.data_sync_workflow import DataSyncWorkflow
 from presentation.views.base_view import BaseView
 from presentation.views.dashboard_view import DashboardView
 from presentation.views.local_data_view import LocalDataView
 from presentation.views.rest_api_view import RestApiView
 from presentation.views.settings_view import SettingsView
+from presentation.views.visualization_3d_view import Visualization3DView
 from presentation.widgets.navigation_sidebar import NavigationSidebar
 from presentation.widgets.status_indicator import StatusIndicatorWidget
 from presentation.workers.task_manager import BackgroundTaskManager
@@ -49,6 +51,7 @@ class MainWindow(QMainWindow):
         record_service: RecordService | None = None,
         remote_item_service: RemoteItemService | None = None,
         data_sync_workflow: DataSyncWorkflow | None = None,
+        scene_projection_service: SceneProjectionService | None = None,
     ) -> None:
         super().__init__(parent)
         self._settings_dto = settings_dto
@@ -56,6 +59,7 @@ class MainWindow(QMainWindow):
         self._record_service = record_service
         self._remote_item_service = remote_item_service
         self._data_sync_workflow = data_sync_workflow
+        self._scene_projection_service = scene_projection_service
         self._views: dict[str, BaseView] = {}
         self._route_actions: dict[str, QAction] = {}
         self._current_route: str = ""
@@ -93,6 +97,11 @@ class MainWindow(QMainWindow):
     def task_manager(self) -> BackgroundTaskManager:
         """Return the BackgroundTaskManager coordinating window background tasks."""
         return self._task_manager
+
+    @property
+    def visualization_3d_view(self) -> Visualization3DView:
+        """Return the 3D visualization view."""
+        return self._visualization_3d_view
 
     def _setup_central_workspace(self) -> None:
         self._splitter = QSplitter(Qt.Orientation.Horizontal, self)
@@ -176,6 +185,16 @@ class MainWindow(QMainWindow):
             remote_item_service=self._remote_item_service,
             parent=self,
         )
+        scene_service = (
+            self._scene_projection_service
+            if self._scene_projection_service is not None
+            else SceneProjectionService(self._record_service)
+        )
+        self._visualization_3d_view = Visualization3DView(
+            scene_service=scene_service,
+            task_manager=self._task_manager,
+            parent=self,
+        )
         self._settings_view = SettingsView(
             self._settings_dto,
             remote_item_service=self._remote_item_service,
@@ -185,6 +204,7 @@ class MainWindow(QMainWindow):
             (self._dashboard_view, QStyle.StandardPixmap.SP_DesktopIcon),
             (self._local_data_view, QStyle.StandardPixmap.SP_DriveHDIcon),
             (self._rest_api_view, QStyle.StandardPixmap.SP_DriveNetIcon),
+            (self._visualization_3d_view, QStyle.StandardPixmap.SP_FileDialogContentsView),
             (self._settings_view, QStyle.StandardPixmap.SP_FileDialogDetailedView),
         ]
 
