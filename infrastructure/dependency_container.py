@@ -8,6 +8,7 @@ from pathlib import Path
 from application.dto.settings_dto import ApplicationSettingsDto
 from application.services.record_service import RecordService
 from application.services.remote_item_service import RemoteItemService
+from application.services.scene_projection_service import SceneProjectionService
 from application.workflows.data_sync_workflow import DataSyncWorkflow
 from data_access.integrations.rest.authentication import create_auth_strategy
 from data_access.integrations.rest.client import QtRestClient
@@ -34,6 +35,7 @@ class DependencyContainer:
         self._record_repository: SqliteRecordRepository | None = None
         self._record_service: RecordService | None = None
         self._data_sync_workflow: DataSyncWorkflow | None = None
+        self._scene_projection_service: SceneProjectionService | None = None
         self._rest_client: QtRestClient | None = None
         self._rest_repository: RestItemRepository | None = None
         self._remote_item_service: RemoteItemService | None = None
@@ -71,6 +73,13 @@ class DependencyContainer:
         if not self._initialized or self._data_sync_workflow is None:
             raise RuntimeError("DependencyContainer must be initialized before use.")
         return self._data_sync_workflow
+
+    @property
+    def scene_projection_service(self) -> SceneProjectionService:
+        """Return the SceneProjectionService wired to RecordService."""
+        if not self._initialized or self._scene_projection_service is None:
+            raise RuntimeError("DependencyContainer must be initialized before use.")
+        return self._scene_projection_service
 
     @property
     def remote_item_service(self) -> RemoteItemService:
@@ -111,6 +120,7 @@ class DependencyContainer:
         self._record_repository = SqliteRecordRepository(self._sqlite_manager)
         self._record_service = RecordService(self._record_repository)
         self._data_sync_workflow = DataSyncWorkflow(self._record_service)
+        self._scene_projection_service = SceneProjectionService(self._record_service)
 
         self._initialized = True
         self._logger.info(
@@ -139,6 +149,7 @@ class DependencyContainer:
         self._remote_item_service = None
         self._rest_repository = None
         self._rest_client = None
+        self._scene_projection_service = None
         self._data_sync_workflow = None
         self._record_service = None
         self._record_repository = None
