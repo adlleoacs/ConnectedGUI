@@ -1,11 +1,13 @@
-name: CI Quality Gates and Tests
+name: Release & PR Quality Gate
 
 on:
   push:
     branches:
-      - master
-      - main
+      - release
   pull_request:
+    branches:
+      - release
+      - develop
   workflow_dispatch:
 
 concurrency:
