@@ -27,6 +27,9 @@ include = [
     "infrastructure*",
 ]
 
+[tool.setuptools.package-data]
+presentation = ["qml/*.qml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 qt_api = "pyside6"
