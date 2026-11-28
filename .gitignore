@@ -18,3 +18,4 @@ config/settings.json
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+.ci-venv/

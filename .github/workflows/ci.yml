@@ -1,0 +1,52 @@
+name: CI Quality Gates and Tests
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa-and-tests:
+    name: Lint, Type Check, Test Suite & Packaging
+    runs-on: [self-hosted, Linux, X64]
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONDONTWRITEBYTECODE: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python virtual environment
+        run: |
+          python3 -m venv .ci-venv
+          .ci-venv/bin/python -m pip install --upgrade pip
+          .ci-venv/bin/pip install -r requirements-dev.txt
+          .ci-venv/bin/pip install --no-build-isolation --no-deps -e .
+
+      - name: Run Ruff lint check
+        run: .ci-venv/bin/ruff check .
+
+      - name: Run Ruff format check
+        run: .ci-venv/bin/ruff format --check .
+
+      - name: Run Mypy static type check
+        run: .ci-venv/bin/mypy domain application data_access presentation infrastructure main.py packaging
+
+      - name: Run Pytest suite with coverage
+        run: |
+          .ci-venv/bin/coverage run -m pytest -v
+          .ci-venv/bin/coverage report
+
+      - name: Verify wheel build includes QML assets
+        run: |
+          .ci-venv/bin/python packaging/build.py --mode wheel --output-dir dist
+          .ci-venv/bin/python -c "import glob, zipfile; whl = glob.glob('dist/*.whl')[0]; names = zipfile.ZipFile(whl).namelist(); assert 'presentation/qml/Scene3DView.qml' in names, names"
+          rm -rf dist build *.egg-info .coverage
