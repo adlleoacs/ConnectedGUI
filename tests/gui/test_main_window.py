@@ -46,7 +46,7 @@ def test_main_window_initial_shell_and_route(
     toolbar = main_window.findChild(QToolBar, "MainToolBar")
     assert toolbar is not None
     assert main_window.statusBar().currentMessage() == "Ready"
-    assert main_window.sidebar.list_widget.count() == 4
+    assert main_window.sidebar.list_widget.count() == 5
 
 
 def test_navigate_to_switches_routes_and_rejects_unknown(
@@ -54,7 +54,7 @@ def test_navigate_to_switches_routes_and_rejects_unknown(
     qtbot: QtBot,
 ) -> None:
     """navigate_to switches across all registered routes and rejects unknown routes."""
-    for route_id in ("local_data", "rest_api", "settings", "dashboard"):
+    for route_id in ("local_data", "rest_api", "visualization_3d", "settings", "dashboard"):
         with qtbot.waitSignal(main_window.view_changed, timeout=1000) as blocker:
             switched = main_window.navigate_to(route_id)
         assert switched is True
@@ -82,7 +82,7 @@ def test_sidebar_click_navigates_across_routes(
         route_id = item.data(Qt.ItemDataRole.UserRole)
         routes_by_index[route_id] = index
 
-    for route_id in ("local_data", "rest_api", "settings", "dashboard"):
+    for route_id in ("local_data", "rest_api", "visualization_3d", "settings", "dashboard"):
         item = list_widget.item(routes_by_index[route_id])
         rect = list_widget.visualItemRect(item)
         qtbot.mouseClick(
@@ -97,10 +97,11 @@ def test_dashboard_quick_action_buttons_navigate(
     main_window: MainWindow,
     qtbot: QtBot,
 ) -> None:
-    """Dashboard quick-navigation buttons switch to local_data, rest_api, and settings."""
+    """Dashboard quick-navigation buttons switch to local_data, rest_api, visualization_3d, and settings."""
     button_targets = [
         ("Open Local Database", "local_data"),
         ("Open REST API", "rest_api"),
+        ("Open 3D Visualization", "visualization_3d"),
         ("Open Settings", "settings"),
     ]
 
