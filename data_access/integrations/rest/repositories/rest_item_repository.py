@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any, TypeVar
+from urllib.parse import quote
 
 from application.exceptions import ApplicationError, NetworkError, ValidationError
 from application.interfaces.remote_gateway import RequestHandle
@@ -29,13 +30,14 @@ def _require_id(item_id: str | None) -> str:
     return cleaned
 
 
-def _item_path(endpoint: str, item_id: str) -> str:
+def _item_path(endpoint: str, item_id: str | None) -> str:
     """Build an item-specific endpoint path from a collection endpoint and ID."""
     cleaned_id = _require_id(item_id)
+    encoded_id = quote(cleaned_id, safe="")
     cleaned_endpoint = endpoint.strip().rstrip("/")
     if not cleaned_endpoint:
-        return cleaned_id.lstrip("/")
-    return f"{cleaned_endpoint}/{cleaned_id.lstrip('/')}"
+        return encoded_id
+    return f"{cleaned_endpoint}/{encoded_id}"
 
 
 def _extract_item_list(payload: Any) -> list[RemoteItem]:
@@ -205,7 +207,7 @@ class RestItemRepository:
     ) -> RequestHandle:
         """Partially update an existing item on the remote endpoint."""
         path = _item_path(endpoint, item_id)
-        fallback = dict_to_remote_item({"id": _require_id(item_id), **changes})
+        fallback = dict_to_remote_item({"id": item_id.strip(), **changes})
         return self._client.patch(
             path,
             dict(changes),

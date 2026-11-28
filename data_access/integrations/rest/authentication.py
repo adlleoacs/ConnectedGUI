@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from PySide6.QtNetwork import QNetworkRequest
 
 from application.exceptions import ValidationError
+
+
+def _validate_header_string(value: str, field_name: str) -> None:
+    """Reject CR/LF characters to prevent HTTP header injection."""
+    if "\r" in value or "\n" in value:
+        raise ValueError(f"{field_name} must not contain CR or LF characters.")
 
 
 class AuthStrategy(Protocol):
@@ -31,10 +37,14 @@ class NoAuth:
 class BearerTokenAuth:
     """Authentication strategy applying an HTTP Bearer token header."""
 
-    token: str
+    token: str = field(repr=False)
+
+    def __post_init__(self) -> None:
+        _validate_header_string(self.token, "token")
 
     def apply_headers(self, request: QNetworkRequest) -> None:
         """Set the Authorization Bearer header when a non-empty token is present."""
+        _validate_header_string(self.token, "token")
         cleaned = self.token.strip()
         if not cleaned:
             return
@@ -46,11 +56,17 @@ class BearerTokenAuth:
 class ApiKeyAuth:
     """Authentication strategy applying a custom API key header."""
 
-    token: str
+    token: str = field(repr=False)
     header_name: str = "X-API-Key"
+
+    def __post_init__(self) -> None:
+        _validate_header_string(self.token, "token")
+        _validate_header_string(self.header_name, "header_name")
 
     def apply_headers(self, request: QNetworkRequest) -> None:
         """Set the configured API key header when key and header name are non-empty."""
+        _validate_header_string(self.token, "token")
+        _validate_header_string(self.header_name, "header_name")
         cleaned_token = self.token.strip()
         cleaned_header = self.header_name.strip()
         if not cleaned_token or not cleaned_header:
@@ -66,10 +82,16 @@ class BasicAuth:
     """Authentication strategy applying HTTP Basic credentials."""
 
     username: str
-    password: str
+    password: str = field(repr=False)
+
+    def __post_init__(self) -> None:
+        _validate_header_string(self.username, "username")
+        _validate_header_string(self.password, "password")
 
     def apply_headers(self, request: QNetworkRequest) -> None:
         """Encode username and password into an Authorization Basic header."""
+        _validate_header_string(self.username, "username")
+        _validate_header_string(self.password, "password")
         raw_credentials = f"{self.username}:{self.password}".encode("utf-8")
         encoded = base64.b64encode(raw_credentials)
         request.setRawHeader(b"Authorization", b"Basic " + encoded)

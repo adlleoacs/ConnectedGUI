@@ -12,6 +12,20 @@ from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequ
 from application.exceptions import NetworkError, NotFoundError, ValidationError
 from data_access.integrations.rest.authentication import AuthStrategy, NoAuth
 
+_DEFAULT_PORTS: dict[str, int] = {"http": 80, "https": 443}
+
+
+def _origin_key(url: QUrl) -> tuple[str, str, int] | None:
+    """Return a normalized (scheme, host, effective_port) origin tuple for a valid URL."""
+    if not url.isValid():
+        return None
+    scheme = url.scheme().lower()
+    host = url.host().lower()
+    if not scheme or not host:
+        return None
+    effective_port = url.port(_DEFAULT_PORTS.get(scheme, -1))
+    return (scheme, host, effective_port)
+
 
 def _extract_error_details(
     raw_bytes: bytes,
@@ -58,11 +72,13 @@ class CancellableRequestHandle:
         timer: QTimer,
         on_error: Callable[[Exception], None],
         on_cleanup: Callable[[CancellableRequestHandle], None],
+        on_success: Callable[[Any], None] | None = None,
     ) -> None:
         self._reply: QNetworkReply | None = reply
         self._timer: QTimer = timer
-        self._on_error = on_error
-        self._on_cleanup = on_cleanup
+        self._on_success: Callable[[Any], None] | None = on_success
+        self._on_error: Callable[[Exception], None] | None = on_error
+        self._on_cleanup: Callable[[CancellableRequestHandle], None] | None = on_cleanup
         self._completed = False
         self._cleaned_up = False
 
@@ -77,6 +93,21 @@ class CancellableRequestHandle:
             return False
         self._completed = True
         return True
+
+    def clear_callbacks(self) -> None:
+        """Release callback references so caller closures can be garbage collected."""
+        self._on_success = None
+        self._on_error = None
+        self._on_cleanup = None
+
+    def consume_callbacks(
+        self,
+    ) -> tuple[Callable[[Any], None] | None, Callable[[Exception], None] | None]:
+        """Return and clear the success and error callbacks."""
+        on_success = self._on_success
+        on_error = self._on_error
+        self.clear_callbacks()
+        return on_success, on_error
 
     def stop_timer(self) -> None:
         """Stop the request timeout timer without disposing Qt objects."""
@@ -98,12 +129,16 @@ class CancellableRequestHandle:
         if not self.mark_completed():
             return
         self._timer.stop()
-        self._on_cleanup(self)
+        on_cleanup = self._on_cleanup
+        _, on_error = self.consume_callbacks()
+        if on_cleanup is not None:
+            on_cleanup(self)
         reply = self._reply
         if reply is not None and not reply.isFinished():
             reply.abort()
         self.cleanup_qt_objects()
-        self._on_error(error)
+        if on_error is not None:
+            on_error(error)
 
     def handle_timeout(self) -> None:
         """Abort the request due to elapsed timeout."""
@@ -240,16 +275,26 @@ class QtRestClient(QObject):
             return QUrl(base)
         return QUrl(f"{base}/{cleaned.lstrip('/')}")
 
+    def _is_same_origin(self, target_url: QUrl) -> bool:
+        """Return True when target_url shares the configured base_url origin."""
+        if not self._base_url:
+            return False
+        base_origin = _origin_key(QUrl(self._base_url))
+        target_origin = _origin_key(target_url)
+        return base_origin is not None and target_origin == base_origin
+
     def _build_request(self, path: str, has_body: bool) -> QNetworkRequest:
-        """Build a QNetworkRequest with JSON headers and authentication applied."""
-        request = QNetworkRequest(self._resolve_url(path))
+        """Build a QNetworkRequest with JSON headers and same-origin authentication."""
+        resolved_url = self._resolve_url(path)
+        request = QNetworkRequest(resolved_url)
         request.setRawHeader(b"Accept", b"application/json")
         if has_body:
             request.setHeader(
                 QNetworkRequest.KnownHeaders.ContentTypeHeader,
                 "application/json",
             )
-        self._auth_strategy.apply_headers(request)
+        if self._is_same_origin(resolved_url):
+            self._auth_strategy.apply_headers(request)
         return request
 
     def _dispatch_reply(
@@ -300,12 +345,13 @@ class QtRestClient(QObject):
             timer=timer,
             on_error=on_error,
             on_cleanup=self._remove_handle,
+            on_success=on_success,
         )
         self._active_handles.add(handle)
 
         timer.timeout.connect(handle.handle_timeout)
         reply.finished.connect(
-            lambda: self._on_reply_finished(handle, reply, on_success, on_error)
+            lambda: self._on_reply_finished(handle, reply)
         )
         timer.start(self._timeout_ms)
         return handle
@@ -314,60 +360,65 @@ class QtRestClient(QObject):
         self,
         handle: CancellableRequestHandle,
         reply: QNetworkReply,
-        on_success: Callable[[Any], None],
-        on_error: Callable[[Exception], None],
     ) -> None:
         """Process a finished QNetworkReply and invoke the appropriate callback."""
         if not handle.mark_completed():
+            handle.clear_callbacks()
             handle.cleanup_qt_objects()
             return
 
         handle.stop_timer()
         self._remove_handle(handle)
+        on_success, on_error = handle.consume_callbacks()
 
         status_attr = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
         status_code = int(status_attr) if status_attr is not None else None
         network_error = reply.error()
         error_string = reply.errorString()
-        raw_bytes = bytes(reply.readAll())
+        raw_bytes = bytes(reply.readAll().data())
 
         handle.cleanup_qt_objects()
 
         if status_code is not None and status_code >= 400:
             fallback = error_string or f"HTTP {status_code}"
             message, field_errors = _extract_error_details(raw_bytes, fallback)
-            if status_code == 404:
-                on_error(NotFoundError(message))
-            elif status_code in (400, 422):
-                on_error(ValidationError(message, field_errors=field_errors))
-            else:
-                on_error(NetworkError(message, status_code=status_code))
+            if on_error is not None:
+                if status_code == 404:
+                    on_error(NotFoundError(message))
+                elif status_code in (400, 422):
+                    on_error(ValidationError(message, field_errors=field_errors))
+                else:
+                    on_error(NetworkError(message, status_code=status_code))
             return
 
         if network_error != QNetworkReply.NetworkError.NoError:
             is_timeout = network_error == QNetworkReply.NetworkError.TimeoutError
-            on_error(
-                NetworkError(
-                    error_string or "Network request failed",
-                    status_code=status_code,
-                    is_timeout=is_timeout,
+            if on_error is not None:
+                on_error(
+                    NetworkError(
+                        error_string or "Network request failed",
+                        status_code=status_code,
+                        is_timeout=is_timeout,
+                    )
                 )
-            )
             return
 
         if status_code == 204 or not raw_bytes.strip():
-            on_success(None)
+            if on_success is not None:
+                on_success(None)
             return
 
         try:
             parsed = json.loads(raw_bytes.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
-            on_error(
-                NetworkError(
-                    "Invalid JSON response from server",
-                    status_code=status_code,
+            if on_error is not None:
+                on_error(
+                    NetworkError(
+                        "Invalid JSON response from server",
+                        status_code=status_code,
+                    )
                 )
-            )
             return
 
-        on_success(parsed)
+        if on_success is not None:
+            on_success(parsed)
