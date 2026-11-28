@@ -60,13 +60,25 @@ class AppConfig:
     ui: UiConfig = field(default_factory=UiConfig)
 
 
+def _is_positive_int(value: Any, *, allow_zero: bool = False) -> bool:
+    """Check whether a JSON value is an int (excluding bool) within valid bounds."""
+    if not isinstance(value, int) or isinstance(value, bool):
+        return False
+    return value >= 0 if allow_zero else value > 0
+
+
 class ConfigManager:
     """Loads, persists (non-secret), and projects application configuration."""
 
     DEFAULT_CONFIG_PATH = Path("config/settings.json")
 
     def __init__(self, config_path: Path | None = None) -> None:
-        self._config_path = config_path or self.DEFAULT_CONFIG_PATH
+        env_path = os.environ.get("DATAMANAGER_CONFIG_PATH")
+        self._config_path = (
+            config_path
+            if config_path is not None
+            else (Path(env_path) if env_path else self.DEFAULT_CONFIG_PATH)
+        )
 
     @property
     def config_path(self) -> Path:
@@ -77,9 +89,18 @@ class ConfigManager:
         """Load defaults, overlay JSON config if present, and apply env overrides."""
         config = AppConfig()
         if self._config_path.exists():
-            raw = json.loads(self._config_path.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                self._apply_dict(config, raw)
+            try:
+                content = self._config_path.read_text(encoding="utf-8")
+                raw = json.loads(content)
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise RuntimeError(
+                    f"Failed to load configuration file '{self._config_path}': {exc}"
+                ) from exc
+            if not isinstance(raw, dict):
+                raise RuntimeError(
+                    f"Configuration file '{self._config_path}' must contain a JSON object."
+                )
+            self._apply_dict(config, raw)
         self._apply_env_overrides(config)
         return config
 
@@ -153,7 +174,7 @@ class ConfigManager:
         if isinstance(rest_data, dict):
             if isinstance(rest_data.get("base_url"), str):
                 config.rest_api.base_url = rest_data["base_url"]
-            if isinstance(rest_data.get("timeout_ms"), int):
+            if _is_positive_int(rest_data.get("timeout_ms")):
                 config.rest_api.timeout_ms = rest_data["timeout_ms"]
             if isinstance(rest_data.get("auth_type"), str):
                 config.rest_api.auth_type = rest_data["auth_type"]
@@ -168,18 +189,18 @@ class ConfigManager:
                 config.logging.log_dir = Path(log_data["log_dir"])
             if isinstance(log_data.get("filename"), str):
                 config.logging.filename = log_data["filename"]
-            if isinstance(log_data.get("max_bytes"), int):
+            if _is_positive_int(log_data.get("max_bytes")):
                 config.logging.max_bytes = log_data["max_bytes"]
-            if isinstance(log_data.get("backup_count"), int):
+            if _is_positive_int(log_data.get("backup_count"), allow_zero=True):
                 config.logging.backup_count = log_data["backup_count"]
 
         ui_data = data.get("ui")
         if isinstance(ui_data, dict):
             if isinstance(ui_data.get("window_title"), str):
                 config.ui.window_title = ui_data["window_title"]
-            if isinstance(ui_data.get("default_width"), int):
+            if _is_positive_int(ui_data.get("default_width")):
                 config.ui.default_width = ui_data["default_width"]
-            if isinstance(ui_data.get("default_height"), int):
+            if _is_positive_int(ui_data.get("default_height")):
                 config.ui.default_height = ui_data["default_height"]
 
     @staticmethod
@@ -195,3 +216,7 @@ class ConfigManager:
         log_level = os.environ.get("DATAMANAGER_LOG_LEVEL")
         if log_level:
             config.logging.level = log_level.upper()
+
+        log_dir = os.environ.get("DATAMANAGER_LOG_DIR")
+        if log_dir:
+            config.logging.log_dir = Path(log_dir)

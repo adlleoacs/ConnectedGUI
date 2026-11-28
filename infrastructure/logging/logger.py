@@ -11,11 +11,24 @@ from infrastructure.configuration.settings import LoggingConfig
 ROOT_LOGGER_NAME = "datamanager"
 LOG_FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
 
+_VALID_LEVELS: dict[str, int] = {
+    "CRITICAL": logging.CRITICAL,
+    "ERROR": logging.ERROR,
+    "WARNING": logging.WARNING,
+    "INFO": logging.INFO,
+    "DEBUG": logging.DEBUG,
+}
+
+
+def resolve_log_level(level_name: str) -> int:
+    """Map a configured level string to a numeric logging level safely."""
+    return _VALID_LEVELS.get(level_name.strip().upper(), logging.INFO)
+
 
 def configure_logging(config: LoggingConfig) -> logging.Logger:
     """Configure console and rotating-file handlers idempotently."""
     logger = logging.getLogger(ROOT_LOGGER_NAME)
-    level = getattr(logging, config.level.upper(), logging.INFO)
+    level = resolve_log_level(config.level)
     logger.setLevel(level)
     logger.propagate = False
 

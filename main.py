@@ -45,7 +45,7 @@ def create_application(
     )
 
     def _forward_error(title: str, message: str) -> None:
-        QTimer.singleShot(0, lambda: window.show_error(title, message))
+        QTimer.singleShot(0, window, lambda: window.show_error(title, message))
 
     install_exception_hook(container.logger, on_error=_forward_error)
     app.aboutToQuit.connect(container.shutdown)
