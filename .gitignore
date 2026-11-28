@@ -14,3 +14,7 @@ build/
 dist/
 *.egg-info/
 config/settings.json
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/

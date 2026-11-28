@@ -1,0 +1,25 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff Lint
+        entry: venv/bin/ruff check
+        language: system
+        types: [python]
+      - id: ruff-format-check
+        name: Ruff Format Check
+        entry: venv/bin/ruff format --check
+        language: system
+        types: [python]
+      - id: mypy-check
+        name: Mypy Static Type Check
+        entry: venv/bin/mypy domain application data_access presentation infrastructure main.py packaging
+        language: system
+        pass_filenames: false
+      - id: architecture-boundaries
+        name: Architecture Boundary Guard
+        entry: venv/bin/pytest tests/unit/test_architecture_boundaries.py
+        language: system
+        pass_filenames: false
+        env:
+          QT_QPA_PLATFORM: offscreen
