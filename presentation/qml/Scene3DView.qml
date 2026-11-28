@@ -54,6 +54,26 @@ Item {
             }
         }
 
+        // Shared grid materials to avoid per-line material instantiation.
+        PrincipledMaterial {
+            id: gridAxisMaterial
+            baseColor: "#334155"
+            roughness: 0.9
+        }
+
+        PrincipledMaterial {
+            id: gridLineMaterial
+            baseColor: "#1e293b"
+            roughness: 0.9
+        }
+
+        PrincipledMaterial {
+            id: selectionHaloMaterial
+            baseColor: "#f8fafc"
+            emissiveFactor: Qt.vector3d(0.35, 0.75, 0.98)
+            roughness: 0.2
+        }
+
         // Subtle dark floor plane and reference grid lines.
         Node {
             id: gridContainer
@@ -79,20 +99,14 @@ Item {
                         source: "#Cube"
                         position: Qt.vector3d(offset, -7.5, 0)
                         scale: Qt.vector3d(0.018, 0.012, 24)
-                        materials: PrincipledMaterial {
-                            baseColor: offset === 0 ? "#334155" : "#1e293b"
-                            roughness: 0.9
-                        }
+                        materials: offset === 0 ? gridAxisMaterial : gridLineMaterial
                     }
 
                     Model {
                         source: "#Cube"
                         position: Qt.vector3d(0, -7.5, offset)
                         scale: Qt.vector3d(24, 0.012, 0.018)
-                        materials: PrincipledMaterial {
-                            baseColor: offset === 0 ? "#334155" : "#1e293b"
-                            roughness: 0.9
-                        }
+                        materials: offset === 0 ? gridAxisMaterial : gridLineMaterial
                     }
                 }
             }
@@ -103,6 +117,13 @@ Item {
             model: groupsModel
             delegate: Model {
                 id: groupPlate
+                required property string groupId
+                required property real centerX
+                required property real centerZ
+                required property real plateWidth
+                required property real plateDepth
+                required property string colorHex
+                required property bool isSelected
                 property string groupIdRole: groupId
 
                 source: "#Cube"
@@ -111,8 +132,8 @@ Item {
                 pickable: true
 
                 materials: PrincipledMaterial {
-                    baseColor: isSelected ? "#38bdf8" : colorHex
-                    emissiveFactor: isSelected
+                    baseColor: groupPlate.isSelected ? "#38bdf8" : groupPlate.colorHex
+                    emissiveFactor: groupPlate.isSelected
                         ? Qt.vector3d(0.18, 0.42, 0.62)
                         : Qt.vector3d(0.02, 0.04, 0.06)
                     roughness: 0.72
@@ -123,51 +144,57 @@ Item {
         // Modular 3D objects mapped from application records.
         Repeater3D {
             model: objectsModel
-            delegate: Node {
+            delegate: Model {
+                id: objectMesh
+                required property string objectId
+                required property string geometryType
+                required property real posX
+                required property real posY
+                required property real posZ
+                required property real scaleX
+                required property real scaleY
+                required property real scaleZ
+                required property string colorHex
+                required property string visualState
+                required property bool isSelected
+                required property bool isGroupSelected
+                property string objectIdRole: objectId
+
                 position: Qt.vector3d(posX, posY, posZ)
+                source: geometryType === "cylinder"
+                    ? "#Cylinder"
+                    : (geometryType === "sphere"
+                        ? "#Sphere"
+                        : (geometryType === "cone" ? "#Cone" : "#Cube"))
+                scale: Qt.vector3d(scaleX, scaleY, scaleZ)
+                pickable: true
 
-                Model {
-                    id: objectMesh
-                    property string objectIdRole: objectId
-
-                    source: geometryType === "cylinder"
-                        ? "#Cylinder"
-                        : (geometryType === "sphere"
-                            ? "#Sphere"
-                            : (geometryType === "cone" ? "#Cone" : "#Cube"))
-                    scale: Qt.vector3d(scaleX, scaleY, scaleZ)
-                    pickable: true
-
-                    materials: PrincipledMaterial {
-                        baseColor: colorHex
-                        opacity: visualState === "muted" ? 0.45 : 1.0
-                        roughness: 0.48
-                        metalness: 0.12
-                        emissiveFactor: isSelected
-                            ? Qt.vector3d(0.38, 0.45, 0.55)
-                            : (isGroupSelected
-                                ? Qt.vector3d(0.16, 0.28, 0.42)
-                                : (visualState === "highlighted"
-                                    ? Qt.vector3d(0.24, 0.24, 0.14)
-                                    : (visualState === "warning"
-                                        ? Qt.vector3d(0.36, 0.12, 0.08)
-                                        : Qt.vector3d(0, 0, 0))))
-                    }
-                }
-
-                // Floating selection halo disc above the selected object.
-                Model {
-                    source: "#Cylinder"
-                    visible: isSelected
-                    y: (scaleY * 50.0) + 18.0
-                    scale: Qt.vector3d(0.7, 0.04, 0.7)
-                    materials: PrincipledMaterial {
-                        baseColor: "#f8fafc"
-                        emissiveFactor: Qt.vector3d(0.35, 0.75, 0.98)
-                        roughness: 0.2
-                    }
+                materials: PrincipledMaterial {
+                    baseColor: objectMesh.colorHex
+                    opacity: objectMesh.visualState === "muted" ? 0.45 : 1.0
+                    roughness: 0.48
+                    metalness: 0.12
+                    emissiveFactor: objectMesh.isSelected
+                        ? Qt.vector3d(0.38, 0.45, 0.55)
+                        : (objectMesh.isGroupSelected
+                            ? Qt.vector3d(0.16, 0.28, 0.42)
+                            : (objectMesh.visualState === "highlighted"
+                                ? Qt.vector3d(0.24, 0.24, 0.14)
+                                : (objectMesh.visualState === "warning"
+                                    ? Qt.vector3d(0.36, 0.12, 0.08)
+                                    : Qt.vector3d(0, 0, 0))))
                 }
             }
+        }
+
+        // Single shared selection halo disc tracking the selected object.
+        Model {
+            id: selectionHalo
+            source: "#Cylinder"
+            visible: bridge.hasSelectedObject
+            position: Qt.vector3d(bridge.selectedHaloX, bridge.selectedHaloY, bridge.selectedHaloZ)
+            scale: Qt.vector3d(0.7, 0.04, 0.7)
+            materials: selectionHaloMaterial
         }
     }
 
@@ -294,11 +321,22 @@ Item {
         }
     }
 
-    // Loading overlay when scene projection is refreshing.
+    // Loading overlay blocking pointer/wheel interaction while refreshing.
     Rectangle {
         anchors.fill: parent
         visible: bridge.isLoading
         color: "#880f172a"
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: bridge.isLoading
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: true
+        }
+
+        WheelHandler {
+            enabled: bridge.isLoading
+        }
 
         Rectangle {
             anchors.centerIn: parent

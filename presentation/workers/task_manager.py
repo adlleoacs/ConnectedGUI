@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QObject, QThreadPool
+from PySide6.QtCore import QMetaObject, QObject, QThreadPool, SignalInstance
 
 from presentation.workers.base_worker import (
     CancellationToken,
@@ -13,6 +14,21 @@ from presentation.workers.base_worker import (
     LongRunningWorker,
     WorkerThreadController,
 )
+
+_logger = logging.getLogger("datamanager.workers")
+
+
+def _connect_scoped(
+    signal: SignalInstance,
+    slot: Callable[..., Any],
+    context: QObject | None,
+) -> tuple[QMetaObject.Connection, QMetaObject.Connection | None]:
+    """Connect signal to slot and auto-disconnect if context is destroyed."""
+    conn = signal.connect(slot)
+    if context is None:
+        return conn, None
+    destroy_conn = context.destroyed.connect(lambda _obj=None, c=conn: QObject.disconnect(c))
+    return conn, destroy_conn
 
 
 class BackgroundTaskManager(QObject):
@@ -31,6 +47,7 @@ class BackgroundTaskManager(QObject):
 
         self._active_long_tasks: set[WorkerThreadController] = set()
         self._active_pool_tasks: set[FunctionRunnable] = set()
+        self._unfinished_tasks: set[WorkerThreadController | FunctionRunnable] = set()
 
     @property
     def thread_pool(self) -> QThreadPool:
@@ -43,19 +60,31 @@ class BackgroundTaskManager(QObject):
         on_success: Callable[[Any], None] | None = None,
         on_error: Callable[[Exception], None] | None = None,
         on_finished: Callable[[], None] | None = None,
+        *,
+        context: QObject | None = None,
     ) -> FunctionRunnable:
         """Submit a short-lived callable to QThreadPool and retain references until completion."""
         runnable = FunctionRunnable(fn)
+        destroy_conns: list[QMetaObject.Connection] = []
 
         if on_success is not None:
-            runnable.signals.result_ready.connect(on_success)
+            _, d_conn = _connect_scoped(runnable.signals.result_ready, on_success, context)
+            if d_conn is not None:
+                destroy_conns.append(d_conn)
         if on_error is not None:
-            runnable.signals.failed.connect(on_error)
+            _, d_conn = _connect_scoped(runnable.signals.failed, on_error, context)
+            if d_conn is not None:
+                destroy_conns.append(d_conn)
+        if on_finished is not None:
+            _, d_conn = _connect_scoped(runnable.signals.finished, on_finished, context)
+            if d_conn is not None:
+                destroy_conns.append(d_conn)
 
         def _cleanup() -> None:
             self._active_pool_tasks.discard(runnable)
-            if on_finished is not None:
-                on_finished()
+            self._unfinished_tasks.discard(runnable)
+            for d_conn in destroy_conns:
+                QObject.disconnect(d_conn)
 
         runnable.signals.finished.connect(_cleanup)
         self._active_pool_tasks.add(runnable)
@@ -70,25 +99,41 @@ class BackgroundTaskManager(QObject):
         on_cancelled: Callable[[Any], None] | None = None,
         on_error: Callable[[Exception], None] | None = None,
         on_finished: Callable[[], None] | None = None,
+        *,
+        context: QObject | None = None,
     ) -> WorkerThreadController:
         """Start a cancellable long-running task on a dedicated QThread."""
         token = CancellationToken()
         worker = LongRunningWorker(task_fn, token=token)
         controller = WorkerThreadController(worker, parent=self)
+        destroy_conns: list[QMetaObject.Connection] = []
 
         if on_progress is not None:
-            controller.progress_changed.connect(on_progress)
+            _, d_conn = _connect_scoped(controller.progress_changed, on_progress, context)
+            if d_conn is not None:
+                destroy_conns.append(d_conn)
         if on_result is not None:
-            controller.finished_with_result.connect(on_result)
+            _, d_conn = _connect_scoped(controller.finished_with_result, on_result, context)
+            if d_conn is not None:
+                destroy_conns.append(d_conn)
         if on_cancelled is not None:
-            controller.cancelled.connect(on_cancelled)
+            _, d_conn = _connect_scoped(controller.cancelled, on_cancelled, context)
+            if d_conn is not None:
+                destroy_conns.append(d_conn)
         if on_error is not None:
-            controller.failed.connect(on_error)
+            _, d_conn = _connect_scoped(controller.failed, on_error, context)
+            if d_conn is not None:
+                destroy_conns.append(d_conn)
+        if on_finished is not None:
+            _, d_conn = _connect_scoped(controller.finished, on_finished, context)
+            if d_conn is not None:
+                destroy_conns.append(d_conn)
 
         def _cleanup() -> None:
             self._active_long_tasks.discard(controller)
-            if on_finished is not None:
-                on_finished()
+            self._unfinished_tasks.discard(controller)
+            for d_conn in destroy_conns:
+                QObject.disconnect(d_conn)
             controller.deleteLater()
 
         controller.finished.connect(_cleanup)
@@ -109,11 +154,35 @@ class BackgroundTaskManager(QObject):
         for controller in list(self._active_long_tasks):
             controller.cancel()
 
-    def shutdown(self, timeout_ms: int = 5000) -> None:
-        """Cancel active tasks and wait for all worker threads and pool tasks to exit."""
+    def shutdown(self, timeout_ms: int = 5000) -> bool:
+        """Cancel active tasks and wait for worker threads and pool tasks to exit."""
         self.cancel_all()
+        all_stopped = True
+
         for controller in list(self._active_long_tasks):
-            controller.wait(timeout_ms)
-        self._thread_pool.waitForDone(timeout_ms)
-        self._active_long_tasks.clear()
-        self._active_pool_tasks.clear()
+            if controller.wait(timeout_ms):
+                self._active_long_tasks.discard(controller)
+                self._unfinished_tasks.discard(controller)
+                controller.deleteLater()
+            else:
+                all_stopped = False
+                controller.setParent(None)
+                self._unfinished_tasks.add(controller)
+                _logger.warning(
+                    "Timed out waiting %d ms for background worker thread to exit.",
+                    timeout_ms,
+                )
+
+        if self._thread_pool.waitForDone(timeout_ms):
+            for runnable in list(self._active_pool_tasks):
+                self._unfinished_tasks.discard(runnable)
+            self._active_pool_tasks.clear()
+        else:
+            all_stopped = False
+            self._unfinished_tasks.update(self._active_pool_tasks)
+            _logger.warning(
+                "Timed out waiting %d ms for thread pool tasks to finish.",
+                timeout_ms,
+            )
+
+        return all_stopped

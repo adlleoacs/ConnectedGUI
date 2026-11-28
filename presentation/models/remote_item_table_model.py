@@ -9,6 +9,8 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QPersisten
 
 from application.dto.record_dto import RemoteItemDto
 
+_ROOT_INDEX = QModelIndex()
+
 
 class RemoteItemTableModel(QAbstractTableModel):
     """Table model exposing RemoteItemDto entries with granular CRUD helpers."""
@@ -22,7 +24,7 @@ class RemoteItemTableModel(QAbstractTableModel):
 
     def rowCount(
         self,
-        parent: QModelIndex | QPersistentModelIndex = QModelIndex(),
+        parent: QModelIndex | QPersistentModelIndex = _ROOT_INDEX,
     ) -> int:
         """Return the number of remote items in the model."""
         if parent.isValid():
@@ -31,7 +33,7 @@ class RemoteItemTableModel(QAbstractTableModel):
 
     def columnCount(
         self,
-        parent: QModelIndex | QPersistentModelIndex = QModelIndex(),
+        parent: QModelIndex | QPersistentModelIndex = _ROOT_INDEX,
     ) -> int:
         """Return the fixed number of remote item columns."""
         if parent.isValid():
@@ -106,6 +108,7 @@ class RemoteItemTableModel(QAbstractTableModel):
                     [
                         int(Qt.ItemDataRole.DisplayRole),
                         int(Qt.ItemDataRole.EditRole),
+                        int(Qt.ItemDataRole.ToolTipRole),
                         self.ITEM_ROLE,
                     ],
                 )

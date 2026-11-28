@@ -1,9 +1,28 @@
-"""Base view class and shared lifecycle/signal contract for all views."""
+"""Base view class, shared REST settings resolver, and lifecycle/signal contract."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget
+
+from application.dto.settings_dto import ApplicationSettingsDto
+from application.services.remote_item_service import RemoteItemService
+
+
+def resolve_effective_rest_settings(
+    settings_dto: ApplicationSettingsDto,
+    remote_item_service: RemoteItemService | None,
+) -> tuple[str, int]:
+    """Return effective (base_url, timeout_ms), preferring runtime service configuration."""
+    if remote_item_service is not None:
+        base_url = remote_item_service.base_url or settings_dto.rest_base_url
+        timeout_ms = (
+            remote_item_service.timeout_ms
+            if remote_item_service.timeout_ms > 0
+            else settings_dto.rest_timeout_ms
+        )
+        return base_url, timeout_ms
+    return settings_dto.rest_base_url, settings_dto.rest_timeout_ms
 
 
 class BaseView(QWidget):

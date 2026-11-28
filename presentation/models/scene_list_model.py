@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import replace
-import math
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import (
     Property,
@@ -19,6 +20,8 @@ from PySide6.QtCore import (
 )
 
 from application.dto.scene_dto import SceneGroupDto, SceneObjectDto
+
+_ROOT_INDEX = QModelIndex()
 
 
 class SceneObjectListModel(QAbstractListModel):
@@ -80,7 +83,7 @@ class SceneObjectListModel(QAbstractListModel):
 
     def rowCount(
         self,
-        parent: QModelIndex | QPersistentModelIndex = QModelIndex(),
+        parent: QModelIndex | QPersistentModelIndex = _ROOT_INDEX,
     ) -> int:
         """Return the number of 3D scene objects."""
         if parent.isValid():
@@ -251,7 +254,7 @@ class SceneGroupListModel(QAbstractListModel):
 
     def rowCount(
         self,
-        parent: QModelIndex | QPersistentModelIndex = QModelIndex(),
+        parent: QModelIndex | QPersistentModelIndex = _ROOT_INDEX,
     ) -> int:
         """Return the number of scene group platforms."""
         if parent.isValid():
@@ -361,10 +364,17 @@ class Scene3DBridge(QObject):
 
         self._selected_object_id: str = ""
         self._selected_group_id: str = ""
+        self._has_selected_object: bool = False
+        self._selected_halo_x: float = 0.0
+        self._selected_halo_y: float = 0.0
+        self._selected_halo_z: float = 0.0
         self._is_loading: bool = False
         self._grid_visible: bool = True
         self._object_count: int = 0
         self._group_count: int = 0
+
+        if objects_model is not None:
+            objects_model.modelReset.connect(self._on_objects_model_reset)
 
     def set_models(
         self,
@@ -372,78 +382,196 @@ class Scene3DBridge(QObject):
         groups_model: SceneGroupListModel,
     ) -> None:
         """Attach object and group list models so selection updates propagate automatically."""
+        if self._objects_model is not None:
+            self._objects_model.modelReset.disconnect(self._on_objects_model_reset)
         self._objects_model = objects_model
         self._groups_model = groups_model
+        objects_model.modelReset.connect(self._on_objects_model_reset)
+        self._sync_selected_halo()
 
-    @Property(str, notify=cameraChanged)
-    def cameraMode(self) -> str:
-        """Return active projection mode ('isometric' or 'perspective')."""
-        return self._camera_mode
+    if TYPE_CHECKING:
 
-    @Property(float, notify=cameraChanged)
-    def orbitYaw(self) -> float:
-        """Return camera orbit yaw angle in degrees."""
-        return self._orbit_yaw
+        @property
+        def cameraMode(self) -> str:
+            """Return active projection mode ('isometric' or 'perspective')."""
+            ...
 
-    @Property(float, notify=cameraChanged)
-    def orbitPitch(self) -> float:
-        """Return camera orbit pitch angle in degrees."""
-        return self._orbit_pitch
+        @property
+        def orbitYaw(self) -> float:
+            """Return camera orbit yaw angle in degrees."""
+            ...
 
-    @Property(float, notify=cameraChanged)
-    def cameraDistance(self) -> float:
-        """Return perspective camera distance from the pivot."""
-        return self._camera_distance
+        @property
+        def orbitPitch(self) -> float:
+            """Return camera orbit pitch angle in degrees."""
+            ...
 
-    @Property(float, notify=cameraChanged)
-    def orthoZoom(self) -> float:
-        """Return orthographic magnification factor."""
-        return self._ortho_zoom
+        @property
+        def cameraDistance(self) -> float:
+            """Return perspective camera distance from the pivot."""
+            ...
 
-    @Property(float, notify=cameraChanged)
-    def panX(self) -> float:
-        """Return camera pivot X coordinate."""
-        return self._pan_x
+        @property
+        def orthoZoom(self) -> float:
+            """Return orthographic magnification factor."""
+            ...
 
-    @Property(float, notify=cameraChanged)
-    def panY(self) -> float:
-        """Return camera pivot Y coordinate."""
-        return self._pan_y
+        @property
+        def panX(self) -> float:
+            """Return camera pivot X coordinate."""
+            ...
 
-    @Property(float, notify=cameraChanged)
-    def panZ(self) -> float:
-        """Return camera pivot Z coordinate."""
-        return self._pan_z
+        @property
+        def panY(self) -> float:
+            """Return camera pivot Y coordinate."""
+            ...
 
-    @Property(str, notify=selectionChanged)
-    def selectedObjectId(self) -> str:
-        """Return currently selected object ID, or empty string."""
-        return self._selected_object_id
+        @property
+        def panZ(self) -> float:
+            """Return camera pivot Z coordinate."""
+            ...
 
-    @Property(str, notify=selectionChanged)
-    def selectedGroupId(self) -> str:
-        """Return currently selected group ID, or empty string."""
-        return self._selected_group_id
+        @property
+        def selectedObjectId(self) -> str:
+            """Return currently selected object ID, or empty string."""
+            ...
 
-    @Property(bool, notify=stateChanged)
-    def isLoading(self) -> bool:
-        """Return True while scene data is loading."""
-        return self._is_loading
+        @property
+        def selectedGroupId(self) -> str:
+            """Return currently selected group ID, or empty string."""
+            ...
 
-    @Property(bool, notify=stateChanged)
-    def gridVisible(self) -> bool:
-        """Return True when reference floor grid lines are visible."""
-        return self._grid_visible
+        @property
+        def hasSelectedObject(self) -> bool:
+            """Return True when a valid scene object is currently selected."""
+            ...
 
-    @Property(int, notify=stateChanged)
-    def objectCount(self) -> int:
-        """Return total number of objects currently in the scene."""
-        return self._object_count
+        @property
+        def selectedHaloX(self) -> float:
+            """Return X coordinate of the shared selection halo."""
+            ...
 
-    @Property(int, notify=stateChanged)
-    def groupCount(self) -> int:
-        """Return total number of groups currently in the scene."""
-        return self._group_count
+        @property
+        def selectedHaloY(self) -> float:
+            """Return Y coordinate of the shared selection halo."""
+            ...
+
+        @property
+        def selectedHaloZ(self) -> float:
+            """Return Z coordinate of the shared selection halo."""
+            ...
+
+        @property
+        def isLoading(self) -> bool:
+            """Return True while scene data is loading."""
+            ...
+
+        @property
+        def gridVisible(self) -> bool:
+            """Return True when reference floor grid lines are visible."""
+            ...
+
+        @property
+        def objectCount(self) -> int:
+            """Return total number of objects currently in the scene."""
+            ...
+
+        @property
+        def groupCount(self) -> int:
+            """Return total number of groups currently in the scene."""
+            ...
+
+    else:
+
+        @Property(str, notify=cameraChanged)
+        def cameraMode(self) -> str:
+            """Return active projection mode ('isometric' or 'perspective')."""
+            return self._camera_mode
+
+        @Property(float, notify=cameraChanged)
+        def orbitYaw(self) -> float:
+            """Return camera orbit yaw angle in degrees."""
+            return self._orbit_yaw
+
+        @Property(float, notify=cameraChanged)
+        def orbitPitch(self) -> float:
+            """Return camera orbit pitch angle in degrees."""
+            return self._orbit_pitch
+
+        @Property(float, notify=cameraChanged)
+        def cameraDistance(self) -> float:
+            """Return perspective camera distance from the pivot."""
+            return self._camera_distance
+
+        @Property(float, notify=cameraChanged)
+        def orthoZoom(self) -> float:
+            """Return orthographic magnification factor."""
+            return self._ortho_zoom
+
+        @Property(float, notify=cameraChanged)
+        def panX(self) -> float:
+            """Return camera pivot X coordinate."""
+            return self._pan_x
+
+        @Property(float, notify=cameraChanged)
+        def panY(self) -> float:
+            """Return camera pivot Y coordinate."""
+            return self._pan_y
+
+        @Property(float, notify=cameraChanged)
+        def panZ(self) -> float:
+            """Return camera pivot Z coordinate."""
+            return self._pan_z
+
+        @Property(str, notify=selectionChanged)
+        def selectedObjectId(self) -> str:
+            """Return currently selected object ID, or empty string."""
+            return self._selected_object_id
+
+        @Property(str, notify=selectionChanged)
+        def selectedGroupId(self) -> str:
+            """Return currently selected group ID, or empty string."""
+            return self._selected_group_id
+
+        @Property(bool, notify=selectionChanged)
+        def hasSelectedObject(self) -> bool:
+            """Return True when a valid scene object is currently selected."""
+            return self._has_selected_object
+
+        @Property(float, notify=selectionChanged)
+        def selectedHaloX(self) -> float:
+            """Return X coordinate of the shared selection halo."""
+            return self._selected_halo_x
+
+        @Property(float, notify=selectionChanged)
+        def selectedHaloY(self) -> float:
+            """Return Y coordinate of the shared selection halo."""
+            return self._selected_halo_y
+
+        @Property(float, notify=selectionChanged)
+        def selectedHaloZ(self) -> float:
+            """Return Z coordinate of the shared selection halo."""
+            return self._selected_halo_z
+
+        @Property(bool, notify=stateChanged)
+        def isLoading(self) -> bool:
+            """Return True while scene data is loading."""
+            return self._is_loading
+
+        @Property(bool, notify=stateChanged)
+        def gridVisible(self) -> bool:
+            """Return True when reference floor grid lines are visible."""
+            return self._grid_visible
+
+        @Property(int, notify=stateChanged)
+        def objectCount(self) -> int:
+            """Return total number of objects currently in the scene."""
+            return self._object_count
+
+        @Property(int, notify=stateChanged)
+        def groupCount(self) -> int:
+            """Return total number of groups currently in the scene."""
+            return self._group_count
 
     @Slot(str)
     def setCameraMode(self, mode: str) -> None:
@@ -526,13 +654,19 @@ class Scene3DBridge(QObject):
 
     @Slot(str)
     def selectObject(self, object_id: str) -> None:
-        """Select a 3D scene object by ID and notify linked models."""
+        """Select a 3D scene object by ID, clearing any active group highlight."""
         cleaned = object_id.strip()
-        changed = cleaned != self._selected_object_id
+        changed = cleaned != self._selected_object_id or bool(self._selected_group_id)
         self._selected_object_id = cleaned
+        self._selected_group_id = ""
 
         if self._objects_model is not None:
             self._objects_model.set_selected_object_id(cleaned)
+            self._objects_model.set_selected_group_id("")
+        if self._groups_model is not None:
+            self._groups_model.set_selected_group_id("")
+
+        self._sync_selected_halo()
 
         if changed:
             self.selectionChanged.emit()
@@ -553,6 +687,8 @@ class Scene3DBridge(QObject):
         if self._groups_model is not None:
             self._groups_model.set_selected_group_id(cleaned)
 
+        self._sync_selected_halo()
+
         if changed:
             self.selectionChanged.emit()
         if cleaned:
@@ -570,6 +706,7 @@ class Scene3DBridge(QObject):
             self._objects_model.set_selected_group_id("")
         if self._groups_model is not None:
             self._groups_model.set_selected_group_id("")
+        self._sync_selected_halo()
         self.selectionChanged.emit()
 
     @Slot(bool)
@@ -598,3 +735,36 @@ class Scene3DBridge(QObject):
         self._object_count = obj_val
         self._group_count = grp_val
         self.stateChanged.emit()
+
+    def _on_objects_model_reset(self) -> None:
+        if self._sync_selected_halo():
+            self.selectionChanged.emit()
+
+    def _sync_selected_halo(self) -> bool:
+        obj = (
+            self._objects_model.get_object(self._selected_object_id)
+            if self._selected_object_id and self._objects_model is not None
+            else None
+        )
+        if obj is not None:
+            next_has = True
+            next_x = obj.pos_x
+            next_y = obj.pos_y + (obj.scale_y * 50.0) + 18.0
+            next_z = obj.pos_z
+        else:
+            next_has = False
+            next_x = 0.0
+            next_y = 0.0
+            next_z = 0.0
+
+        changed = (
+            next_has != self._has_selected_object
+            or next_x != self._selected_halo_x
+            or next_y != self._selected_halo_y
+            or next_z != self._selected_halo_z
+        )
+        self._has_selected_object = next_has
+        self._selected_halo_x = next_x
+        self._selected_halo_y = next_y
+        self._selected_halo_z = next_z
+        return changed

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import threading
+from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QObject, QRunnable, QThread, Signal, Slot
+from PySide6.QtCore import QObject, QRunnable, Qt, QThread, Signal, Slot
 
 
 class CancellationToken:
@@ -102,7 +102,7 @@ class WorkerThreadController(QObject):
         worker.failed.connect(self.failed)
 
         self._thread.started.connect(worker.run)
-        worker.finished.connect(self._thread.quit)
+        worker.finished.connect(self._thread.quit, Qt.ConnectionType.DirectConnection)
         worker.finished.connect(worker.deleteLater)
         worker.destroyed.connect(self._on_worker_destroyed)
         self._thread.finished.connect(self._on_thread_finished)
@@ -147,8 +147,12 @@ class WorkerThreadController(QObject):
         if self._thread is None:
             return True
         try:
-            return self._thread.wait(timeout_ms)
+            finished = self._thread.wait(timeout_ms)
+            if finished:
+                self._running = False
+            return finished
         except RuntimeError:
+            self._running = False
             return True
 
     @Slot()

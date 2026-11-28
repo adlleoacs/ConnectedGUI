@@ -51,7 +51,8 @@ class RemoteItemFormDialog(QDialog):
         | None = None,
     ) -> None:
         if mode not in _VALID_MODES:
-            raise ValueError(f"Unsupported dialog mode '{mode}'. Expected one of {sorted(_VALID_MODES)}.")
+            expected = sorted(_VALID_MODES)
+            raise ValueError(f"Unsupported dialog mode '{mode}'. Expected one of {expected}.")
         if mode in {"edit", "patch"} and item is None:
             raise ValueError(f"RemoteItemDto is required when mode is '{mode}'.")
 

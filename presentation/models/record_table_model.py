@@ -15,6 +15,7 @@ _PRIORITY_LABELS: dict[int, str] = {
     3: "High",
     4: "Critical",
 }
+_ROOT_INDEX = QModelIndex()
 
 
 class RecordTableModel(QAbstractTableModel):
@@ -41,7 +42,7 @@ class RecordTableModel(QAbstractTableModel):
 
     def rowCount(
         self,
-        parent: QModelIndex | QPersistentModelIndex = QModelIndex(),
+        parent: QModelIndex | QPersistentModelIndex = _ROOT_INDEX,
     ) -> int:
         """Return the number of currently loaded rows."""
         if parent.isValid():
@@ -50,7 +51,7 @@ class RecordTableModel(QAbstractTableModel):
 
     def columnCount(
         self,
-        parent: QModelIndex | QPersistentModelIndex = QModelIndex(),
+        parent: QModelIndex | QPersistentModelIndex = _ROOT_INDEX,
     ) -> int:
         """Return the fixed number of record columns."""
         if parent.isValid():
@@ -104,7 +105,7 @@ class RecordTableModel(QAbstractTableModel):
 
     def canFetchMore(
         self,
-        parent: QModelIndex | QPersistentModelIndex = QModelIndex(),
+        parent: QModelIndex | QPersistentModelIndex = _ROOT_INDEX,
     ) -> bool:
         """Return True when additional buffered records remain to be loaded."""
         if parent.isValid():
@@ -113,7 +114,7 @@ class RecordTableModel(QAbstractTableModel):
 
     def fetchMore(
         self,
-        parent: QModelIndex | QPersistentModelIndex = QModelIndex(),
+        parent: QModelIndex | QPersistentModelIndex = _ROOT_INDEX,
     ) -> None:
         """Append the next batch of buffered records into the visible model."""
         if parent.isValid():
@@ -179,6 +180,7 @@ class RecordTableModel(QAbstractTableModel):
                     [
                         int(Qt.ItemDataRole.DisplayRole),
                         int(Qt.ItemDataRole.EditRole),
+                        int(Qt.ItemDataRole.ToolTipRole),
                         self.RECORD_ROLE,
                         self.SORT_ROLE,
                     ],

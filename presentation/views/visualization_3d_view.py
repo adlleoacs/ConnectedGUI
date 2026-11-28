@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from application.dto.scene_dto import SceneSnapshotDto
+from application.dto.scene_dto import SceneObjectDto, SceneSnapshotDto
 from application.exceptions import ApplicationError
 from application.services.scene_projection_service import SceneProjectionService
 from presentation.models.scene_list_model import (
@@ -83,6 +83,7 @@ class Visualization3DView(BaseView):
         self._color_overrides: dict[str, str] = {}
         self._state_overrides: dict[str, str] = {}
         self._last_snapshot: SceneSnapshotDto | None = None
+        self._refresh_generation: int = 0
         self._tree_items_by_key: dict[tuple[str, str], QTreeWidgetItem] = {}
 
         self._objects_model = SceneObjectListModel(self)
@@ -330,6 +331,7 @@ class Visualization3DView(BaseView):
 
     def refresh(self) -> None:
         """Load records synchronously from SceneProjectionService and update the 3D scene."""
+        self._refresh_generation += 1
         scheme = self._current_color_scheme()
         self._bridge.set_loading(True)
         self.busy_state_changed.emit(True, "Building 3D scene...", None, False)
@@ -356,6 +358,8 @@ class Visualization3DView(BaseView):
 
     def refresh_async(self) -> FunctionRunnable | None:
         """Project the 3D scene asynchronously on QThreadPool and apply on GUI thread."""
+        self._refresh_generation += 1
+        generation = self._refresh_generation
         scheme = self._current_color_scheme()
         color_overrides = dict(self._color_overrides)
         state_overrides = dict(self._state_overrides)
@@ -372,6 +376,8 @@ class Visualization3DView(BaseView):
             )
 
         def _on_success(snapshot: SceneSnapshotDto) -> None:
+            if generation != self._refresh_generation:
+                return
             self._apply_snapshot(snapshot)
             self.status_message_requested.emit(
                 f"3D scene loaded: {snapshot.total_objects} objects in "
@@ -380,9 +386,13 @@ class Visualization3DView(BaseView):
             )
 
         def _on_error(exc: Exception) -> None:
+            if generation != self._refresh_generation:
+                return
             self.error_occurred.emit("3D Scene Error", str(exc))
 
         def _on_finished() -> None:
+            if generation != self._refresh_generation:
+                return
             self._bridge.set_loading(False)
             self.busy_state_changed.emit(False, "Ready", None, False)
 
@@ -391,6 +401,7 @@ class Visualization3DView(BaseView):
             on_success=_on_success,
             on_error=_on_error,
             on_finished=_on_finished,
+            context=self,
         )
 
     def set_object_custom_color(self, object_id: str, color_hex: str) -> bool:
@@ -469,7 +480,7 @@ class Visualization3DView(BaseView):
 
     def _populate_hierarchy_tree(self, snapshot: SceneSnapshotDto) -> None:
         self._tree_items_by_key.clear()
-        objects_by_group: dict[str, list[object]] = {}
+        objects_by_group: dict[str, list[SceneObjectDto]] = {}
         for obj in snapshot.objects:
             objects_by_group.setdefault(obj.group_id, []).append(obj)
 
@@ -483,10 +494,10 @@ class Visualization3DView(BaseView):
                 self._tree_items_by_key[("group", group.group_id)] = group_item
 
                 for obj in objects_by_group.get(group.group_id, []):
-                    child = QTreeWidgetItem([f"{obj.code} — {obj.title}"])  # type: ignore[attr-defined]
-                    child.setData(0, Qt.ItemDataRole.UserRole, ("object", obj.object_id))  # type: ignore[attr-defined]
+                    child = QTreeWidgetItem([f"{obj.code} — {obj.title}"])
+                    child.setData(0, Qt.ItemDataRole.UserRole, ("object", obj.object_id))
                     group_item.addChild(child)
-                    self._tree_items_by_key[("object", obj.object_id)] = child  # type: ignore[attr-defined]
+                    self._tree_items_by_key[("object", obj.object_id)] = child
 
                 self._hierarchy_tree.addTopLevelItem(group_item)
                 group_item.setExpanded(True)
@@ -498,7 +509,10 @@ class Visualization3DView(BaseView):
     def _on_qml_status_changed(self, status: QQuickWidget.Status) -> None:
         if status == QQuickWidget.Status.Error:
             errors = "; ".join(err.toString() for err in self._quick_widget.errors())
-            self.error_occurred.emit("3D Viewport Error", errors or "Failed to load Scene3DView.qml")
+            self.error_occurred.emit(
+                "3D Viewport Error",
+                errors or "Failed to load Scene3DView.qml",
+            )
 
     def _on_projection_changed(self) -> None:
         mode = self._projection_combo.currentData()
@@ -539,7 +553,8 @@ class Visualization3DView(BaseView):
         if item is not None:
             with QSignalBlocker(self._hierarchy_tree):
                 self._hierarchy_tree.setCurrentItem(item)
-        self._update_inspector()
+        with QSignalBlocker(self._group_combo):
+            self._group_combo.setCurrentIndex(0)
 
     def _on_bridge_group_selected(self, group_id: str) -> None:
         item = self._tree_items_by_key.get(("group", group_id))
@@ -550,13 +565,14 @@ class Visualization3DView(BaseView):
         if idx >= 0 and idx != self._group_combo.currentIndex():
             with QSignalBlocker(self._group_combo):
                 self._group_combo.setCurrentIndex(idx)
-        self._update_inspector()
 
     def _on_bridge_selection_changed(self) -> None:
         if not self._bridge.selectedObjectId and not self._bridge.selectedGroupId:
             with QSignalBlocker(self._hierarchy_tree):
                 self._hierarchy_tree.clearSelection()
-                self._hierarchy_tree.setCurrentItem(None)
+                selection_model = self._hierarchy_tree.selectionModel()
+                if selection_model is not None:
+                    selection_model.clearCurrentIndex()
             with QSignalBlocker(self._group_combo):
                 self._group_combo.setCurrentIndex(0)
         self._update_inspector()

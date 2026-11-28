@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypeAlias
 
 from PySide6.QtCore import QSortFilterProxyModel, Qt
 from PySide6.QtWidgets import (
@@ -31,7 +31,11 @@ from application.exceptions import ApplicationError
 from application.services.remote_item_service import RemoteItemService
 from presentation.dialogs.remote_item_dialog import RemoteItemFormDialog
 from presentation.models.remote_item_table_model import RemoteItemTableModel
-from presentation.views.base_view import BaseView
+from presentation.views.base_view import BaseView, resolve_effective_rest_settings
+
+RemoteItemMutationRequest: TypeAlias = (
+    CreateRemoteItemRequest | UpdateRemoteItemRequest | PatchRemoteItemRequest
+)
 
 
 class RestApiView(BaseView):
@@ -122,8 +126,12 @@ class RestApiView(BaseView):
 
         config_group = QGroupBox("Configured Endpoint", self)
         config_form = QFormLayout(config_group)
-        self._base_url_label = QLabel(self._effective_base_url(), config_group)
-        self._timeout_label = QLabel(f"{self._effective_timeout_ms()} ms", config_group)
+        base_url, timeout_ms = resolve_effective_rest_settings(
+            self._settings_dto,
+            self._remote_item_service,
+        )
+        self._base_url_label = QLabel(base_url, config_group)
+        self._timeout_label = QLabel(f"{timeout_ms} ms", config_group)
         config_form.addRow("Base URL:", self._base_url_label)
         config_form.addRow("Timeout:", self._timeout_label)
         root_layout.addWidget(config_group)
@@ -193,23 +201,19 @@ class RestApiView(BaseView):
 
         selection_model = self._table_view.selectionModel()
         if selection_model is not None:
-            selection_model.currentRowChanged.connect(lambda _cur, _prev: self._update_action_states())
+            selection_model.currentRowChanged.connect(
+                lambda _cur, _prev: self._update_action_states()
+            )
 
         root_layout.addWidget(self._table_view, 1)
 
-    def _effective_base_url(self) -> str:
-        if self._remote_item_service is not None and self._remote_item_service.base_url:
-            return self._remote_item_service.base_url
-        return self._settings_dto.rest_base_url
-
-    def _effective_timeout_ms(self) -> int:
-        if self._remote_item_service is not None and self._remote_item_service.timeout_ms > 0:
-            return self._remote_item_service.timeout_ms
-        return self._settings_dto.rest_timeout_ms
-
     def _sync_endpoint_summary(self) -> None:
-        self._base_url_label.setText(self._effective_base_url())
-        self._timeout_label.setText(f"{self._effective_timeout_ms()} ms")
+        base_url, timeout_ms = resolve_effective_rest_settings(
+            self._settings_dto,
+            self._remote_item_service,
+        )
+        self._base_url_label.setText(base_url)
+        self._timeout_label.setText(f"{timeout_ms} ms")
 
     def on_activated(self) -> None:
         """Refresh displayed endpoint settings when view becomes active."""
@@ -259,13 +263,14 @@ class RestApiView(BaseView):
 
     def add_item(self) -> None:
         """Open dialog to create a new remote item asynchronously."""
-        if self._remote_item_service is None:
+        service = self._remote_item_service
+        if service is None:
             self.error_occurred.emit("Unavailable", "REST API service is not configured.")
             return
 
         endpoint = self._current_endpoint()
 
-        def _submit(request: CreateRemoteItemRequest | UpdateRemoteItemRequest | PatchRemoteItemRequest) -> None:
+        def _submit(request: RemoteItemMutationRequest) -> None:
             assert isinstance(request, CreateRemoteItemRequest)
             request_id = self._begin_request("Creating remote item...")
 
@@ -280,7 +285,7 @@ class RestApiView(BaseView):
                 )
 
             try:
-                handle = self._remote_item_service.create_item(
+                handle = service.create_item(
                     request,
                     on_success=_on_success,
                     on_error=lambda err: self._handle_request_error(request_id, err),
@@ -297,7 +302,8 @@ class RestApiView(BaseView):
 
     def edit_selected_item(self) -> None:
         """Open dialog to replace (PUT) the selected remote item asynchronously."""
-        if self._remote_item_service is None:
+        service = self._remote_item_service
+        if service is None:
             self.error_occurred.emit("Unavailable", "REST API service is not configured.")
             return
 
@@ -308,7 +314,7 @@ class RestApiView(BaseView):
 
         endpoint = self._current_endpoint()
 
-        def _submit(request: CreateRemoteItemRequest | UpdateRemoteItemRequest | PatchRemoteItemRequest) -> None:
+        def _submit(request: RemoteItemMutationRequest) -> None:
             assert isinstance(request, UpdateRemoteItemRequest)
             request_id = self._begin_request(f"Updating item {selected.id}...")
 
@@ -323,7 +329,7 @@ class RestApiView(BaseView):
                 )
 
             try:
-                handle = self._remote_item_service.update_item(
+                handle = service.update_item(
                     request,
                     on_success=_on_success,
                     on_error=lambda err: self._handle_request_error(request_id, err),
@@ -340,7 +346,8 @@ class RestApiView(BaseView):
 
     def patch_selected_item(self) -> None:
         """Open dialog to partially update (PATCH) the selected remote item asynchronously."""
-        if self._remote_item_service is None:
+        service = self._remote_item_service
+        if service is None:
             self.error_occurred.emit("Unavailable", "REST API service is not configured.")
             return
 
@@ -351,7 +358,7 @@ class RestApiView(BaseView):
 
         endpoint = self._current_endpoint()
 
-        def _submit(request: CreateRemoteItemRequest | UpdateRemoteItemRequest | PatchRemoteItemRequest) -> None:
+        def _submit(request: RemoteItemMutationRequest) -> None:
             assert isinstance(request, PatchRemoteItemRequest)
             request_id = self._begin_request(f"Patching item {selected.id}...")
 
@@ -366,7 +373,7 @@ class RestApiView(BaseView):
                 )
 
             try:
-                handle = self._remote_item_service.patch_item(
+                handle = service.patch_item(
                     request,
                     on_success=_on_success,
                     on_error=lambda err: self._handle_request_error(request_id, err),
@@ -379,8 +386,9 @@ class RestApiView(BaseView):
             self._store_handle_if_active(request_id, handle)
 
         dialog = RemoteItemFormDialog(mode="patch", item=selected, parent=self, on_save=_submit)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            self._update_action_states()
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        self._update_action_states()
 
     def delete_selected_item(self) -> None:
         """Delete the selected remote item asynchronously after optional confirmation."""

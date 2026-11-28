@@ -43,7 +43,7 @@ class RecordFormDialog(QDialog):
         record: RecordDto | None = None,
         parent: QWidget | None = None,
         *,
-        on_save: Callable[[CreateRecordRequest | UpdateRecordRequest], RecordDto] | None = None,
+        on_save: Callable[..., RecordDto] | None = None,
     ) -> None:
         super().__init__(parent)
         self._record = record
@@ -258,6 +258,15 @@ class RecordFormDialog(QDialog):
 class RecordDetailPanel(QWidget):
     """Read-only record inspector panel backed by QDataWidgetMapper."""
 
+    _DETAIL_FIELD_COLUMNS: dict[str, int] = {
+        "code": 1,
+        "title": 2,
+        "category": 3,
+        "status": 4,
+        "priority": 5,
+        "updated": 6,
+    }
+
     def __init__(
         self,
         model: QAbstractItemModel | None = None,
@@ -349,12 +358,12 @@ class RecordDetailPanel(QWidget):
         self._mapper.clearMapping()
         self._mapper.setModel(model)
         self._mapper.setSubmitPolicy(QDataWidgetMapper.SubmitPolicy.ManualSubmit)
-        self._mapper.addMapping(self._code_field, 1)
-        self._mapper.addMapping(self._title_field, 2)
-        self._mapper.addMapping(self._category_field, 3)
-        self._mapper.addMapping(self._status_field, 4)
-        self._mapper.addMapping(self._priority_field, 5)
-        self._mapper.addMapping(self._updated_field, 6)
+        self._mapper.addMapping(self._code_field, self._DETAIL_FIELD_COLUMNS["code"])
+        self._mapper.addMapping(self._title_field, self._DETAIL_FIELD_COLUMNS["title"])
+        self._mapper.addMapping(self._category_field, self._DETAIL_FIELD_COLUMNS["category"])
+        self._mapper.addMapping(self._status_field, self._DETAIL_FIELD_COLUMNS["status"])
+        self._mapper.addMapping(self._priority_field, self._DETAIL_FIELD_COLUMNS["priority"])
+        self._mapper.addMapping(self._updated_field, self._DETAIL_FIELD_COLUMNS["updated"])
         self.clear()
 
     def set_current_index(self, proxy_index: QModelIndex) -> None:
