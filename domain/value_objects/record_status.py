@@ -8,6 +8,9 @@ from enum import Enum
 
 from domain.exceptions.domain_errors import DomainValidationError
 
+MAX_TAGS = 10
+MAX_TAG_LENGTH = 32
+
 
 class RecordStatus(str, Enum):
     """Lifecycle status of a local data record."""
@@ -46,19 +49,24 @@ class TagSet:
                     "Invalid tag value.",
                     {"tags": "Tags cannot be empty or whitespace-only."},
                 )
-            if len(cleaned) > 32:
+            if "," in cleaned:
                 raise DomainValidationError(
                     "Invalid tag value.",
-                    {"tags": "Each tag must be at most 32 characters."},
+                    {"tags": "Tags cannot contain commas."},
+                )
+            if len(cleaned) > MAX_TAG_LENGTH:
+                raise DomainValidationError(
+                    "Invalid tag value.",
+                    {"tags": f"Each tag must be at most {MAX_TAG_LENGTH} characters."},
                 )
             if cleaned not in seen:
                 seen.add(cleaned)
                 normalized.append(cleaned)
 
-        if len(normalized) > 10:
+        if len(normalized) > MAX_TAGS:
             raise DomainValidationError(
                 "Too many tags.",
-                {"tags": "A maximum of 10 tags is allowed."},
+                {"tags": f"A maximum of {MAX_TAGS} tags is allowed."},
             )
 
         return cls(tags=tuple(normalized))

@@ -10,12 +10,23 @@ from domain.exceptions.domain_errors import (
     DomainValidationError,
 )
 from domain.value_objects.record_status import (
+    MAX_TAG_LENGTH,
+    MAX_TAGS,
     RecordPriority,
     RecordStatus,
     TagSet,
 )
 
 CODE_PATTERN = re.compile(r"^[A-Z0-9][A-Z0-9_-]{1,31}$")
+
+MIN_TITLE_LENGTH = 2
+MAX_TITLE_LENGTH = 120
+MIN_CATEGORY_LENGTH = 1
+MAX_CATEGORY_LENGTH = 60
+MAX_DESCRIPTION_LENGTH = 2000
+MAX_REMOTE_TITLE_LENGTH = 150
+MAX_REMOTE_BODY_LENGTH = 5000
+MAX_REMOTE_STATUS_LENGTH = 32
 
 
 def normalize_code(code: str) -> str:
@@ -72,28 +83,32 @@ def validate_data_record(
         title,
         field="title",
         label="Title",
-        min_len=2,
-        max_len=120,
+        min_len=MIN_TITLE_LENGTH,
+        max_len=MAX_TITLE_LENGTH,
         field_errors=field_errors,
     )
     _validate_length_range(
         category,
         field="category",
         label="Category",
-        min_len=1,
-        max_len=60,
+        min_len=MIN_CATEGORY_LENGTH,
+        max_len=MAX_CATEGORY_LENGTH,
         field_errors=field_errors,
     )
 
-    if len(description) > 2000:
-        field_errors["description"] = "Description must be at most 2000 characters."
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        field_errors["description"] = (
+            f"Description must be at most {MAX_DESCRIPTION_LENGTH} characters."
+        )
 
-    if len(tags) > 10:
-        field_errors["tags"] = "A maximum of 10 tags is allowed."
+    if len(tags) > MAX_TAGS:
+        field_errors["tags"] = f"A maximum of {MAX_TAGS} tags is allowed."
     else:
         for tag in tags:
-            if not tag.strip() or len(tag) > 32:
-                field_errors["tags"] = "Each tag must be between 1 and 32 characters."
+            if not tag.strip() or len(tag) > MAX_TAG_LENGTH:
+                field_errors["tags"] = (
+                    f"Each tag must be between 1 and {MAX_TAG_LENGTH} characters."
+                )
                 break
             if "," in tag:
                 field_errors["tags"] = "Tags cannot contain commas."
@@ -122,20 +137,22 @@ def validate_remote_item(
         title,
         field="title",
         label="Title",
-        min_len=2,
-        max_len=150,
+        min_len=MIN_TITLE_LENGTH,
+        max_len=MAX_REMOTE_TITLE_LENGTH,
         field_errors=field_errors,
     )
 
-    if len(body) > 5000:
-        field_errors["body"] = "Body must be at most 5000 characters."
+    if len(body) > MAX_REMOTE_BODY_LENGTH:
+        field_errors["body"] = (
+            f"Body must be at most {MAX_REMOTE_BODY_LENGTH} characters."
+        )
 
     _validate_length_range(
         category,
         field="category",
         label="Category",
-        min_len=1,
-        max_len=60,
+        min_len=MIN_CATEGORY_LENGTH,
+        max_len=MAX_CATEGORY_LENGTH,
         field_errors=field_errors,
     )
     _validate_length_range(
@@ -143,7 +160,7 @@ def validate_remote_item(
         field="status",
         label="Status",
         min_len=1,
-        max_len=32,
+        max_len=MAX_REMOTE_STATUS_LENGTH,
         field_errors=field_errors,
     )
 

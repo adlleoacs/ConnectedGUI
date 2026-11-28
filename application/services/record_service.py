@@ -160,7 +160,10 @@ class RecordService:
         if self._repository.get_by_code(record.code) is not None:
             raise ConflictError(f"A record with code '{record.code}' already exists.")
 
-        created = self._repository.create(record)
+        try:
+            created = self._repository.create(record)
+        except DomainError as exc:
+            raise translate_domain_error(exc) from exc
         return to_dto(created)
 
     def update_record(self, request: UpdateRecordRequest) -> RecordDto:
@@ -190,7 +193,10 @@ class RecordService:
                     f"A record with code '{record.code}' already exists."
                 )
 
-        updated = self._repository.update(record)
+        try:
+            updated = self._repository.update(record)
+        except DomainError as exc:
+            raise translate_domain_error(exc) from exc
         return to_dto(updated)
 
     def delete_record(self, record_id: int) -> None:
@@ -227,7 +233,10 @@ class RecordService:
             seen_codes.add(record.code)
             records.append(record)
 
-        return self._repository.bulk_create(records)
+        try:
+            return self._repository.bulk_create(records)
+        except DomainError as exc:
+            raise translate_domain_error(exc) from exc
 
     def get_total_count(self) -> int:
         """Return total number of stored local records."""

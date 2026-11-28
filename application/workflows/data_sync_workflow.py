@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 import json
 from pathlib import Path
+import tempfile
 import uuid
 
 from application.dto.record_dto import CreateRecordRequest, RecordQuery
@@ -119,12 +120,20 @@ class DataSyncWorkflow:
             )
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        temp_path = output_path.with_name(f"{output_path.name}.tmp")
+        temp_path: Path | None = None
         exported_count = 0
         cancelled = False
 
         try:
-            with temp_path.open("w", encoding="utf-8") as handle:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=output_path.parent,
+                prefix=f".{output_path.stem}_",
+                suffix=".tmp",
+                delete=False,
+            ) as handle:
+                temp_path = Path(handle.name)
                 handle.write("[\n")
                 first_item = True
                 page = 1
@@ -160,11 +169,14 @@ class DataSyncWorkflow:
                 handle.write("\n]\n")
 
             if cancelled:
-                temp_path.unlink(missing_ok=True)
+                if temp_path is not None:
+                    temp_path.unlink(missing_ok=True)
                 return exported_count
 
-            temp_path.replace(output_path)
+            if temp_path is not None:
+                temp_path.replace(output_path)
             return exported_count
         except Exception:
-            temp_path.unlink(missing_ok=True)
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
             raise

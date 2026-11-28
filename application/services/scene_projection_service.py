@@ -174,8 +174,9 @@ class SceneProjectionService:
             category = record.category.strip() or "General"
             grouped[category].append(record)
 
-        sorted_categories = sorted(grouped.keys(), key=str.lower)
+        sorted_categories = sorted(grouped.keys(), key=lambda c: (c.lower(), c))
         group_layouts: list[tuple[str, str, list[RecordDto], int, int, float, float, str]] = []
+        used_group_ids: set[str] = set()
         for cat_idx, category in enumerate(sorted_categories):
             members = sorted(grouped[category], key=lambda item: item.code)
             cols = max(1, math.ceil(math.sqrt(len(members))))
@@ -183,7 +184,13 @@ class SceneProjectionService:
             plate_width = cols * _OBJECT_CELL_STEP + _GROUP_PADDING
             plate_depth = rows * _OBJECT_CELL_STEP + _GROUP_PADDING
             group_color = _CATEGORY_PALETTE[cat_idx % len(_CATEGORY_PALETTE)]
-            group_id = _slugify_group(category)
+            base_slug = _slugify_group(category)
+            group_id = base_slug
+            suffix = 2
+            while group_id in used_group_ids:
+                group_id = f"{base_slug}-{suffix}"
+                suffix += 1
+            used_group_ids.add(group_id)
             group_layouts.append(
                 (group_id, category, members, cols, rows, plate_width, plate_depth, group_color)
             )

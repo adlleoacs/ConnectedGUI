@@ -31,7 +31,6 @@ from data_access.persistence.sqlite.migrations.migrator import SqliteMigrator
 from data_access.persistence.sqlite.repositories.sqlite_record_repository import (
     SqliteRecordRepository,
 )
-from domain.exceptions.domain_errors import DuplicateEntityError
 from infrastructure.dependency_container import DependencyContainer
 from infrastructure.error_handling import install_exception_hook
 from presentation.models.record_table_model import RecordTableModel
@@ -305,7 +304,7 @@ def test_sqlite_fault_resilience_rollback_and_invalid_path(tmp_path: Path) -> No
         assert repository.get_by_code("BATCH-DUP-1") is None
 
         # Mid-batch collision against persisted SQLite row rolls back the entire transaction.
-        with pytest.raises(DuplicateEntityError):
+        with pytest.raises(ConflictError):
             service.bulk_create_records(
                 [
                     CreateRecordRequest(code="ROLLBACK-1", title="Should Roll Back 1", category="Core"),

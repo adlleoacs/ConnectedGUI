@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import math
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 from application.exceptions import ApplicationError
+
+T = TypeVar("T")
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +68,7 @@ class RecordQuery:
 
 
 @dataclass(frozen=True, slots=True)
-class PagedResult[T]:
+class PagedResult(Generic[T]):
     """Paginated collection of items returned by query use cases."""
 
     items: tuple[T, ...]
@@ -127,7 +129,7 @@ class PatchRemoteItemRequest:
 
 
 @dataclass(frozen=True, slots=True)
-class OperationResult[T]:
+class OperationResult(Generic[T]):
     """Standardized outcome wrapper for application operations."""
 
     success: bool
