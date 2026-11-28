@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QItemSelectionModel, QModelIndex, Qt
+from PySide6.QtCore import QItemSelectionModel, QModelIndex, QSignalBlocker, Qt, QTimer
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -65,6 +66,12 @@ class LocalDataView(BaseView):
         self._page_size: int = 50
         self._total_count: int = 0
         self._total_pages: int = 1
+        self._page_load_generation: int = 0
+
+        self._search_debounce_timer = QTimer(self)
+        self._search_debounce_timer.setSingleShot(True)
+        self._search_debounce_timer.setInterval(180)
+        self._search_debounce_timer.timeout.connect(self._on_debounced_search)
 
         self._table_model = RecordTableModel(self)
         self._proxy_model = RecordFilterProxyModel(self)
@@ -151,7 +158,7 @@ class LocalDataView(BaseView):
         self._search_input = QLineEdit(self)
         self._search_input.setPlaceholderText("Search code, title, category, description, tags...")
         self._search_input.setClearButtonEnabled(True)
-        self._search_input.textChanged.connect(self._on_filters_changed)
+        self._search_input.textChanged.connect(self._on_search_text_changed)
 
         self._category_combo = QComboBox(self)
         self._category_combo.addItem("All Categories", None)
@@ -269,6 +276,8 @@ class LocalDataView(BaseView):
 
     def refresh(self) -> None:
         """Reload records and categories synchronously from RecordService."""
+        self._search_debounce_timer.stop()
+        self._page_load_generation += 1
         if self._record_service is None:
             self.status_message_requested.emit(
                 "Local Database service is not connected.",
@@ -296,6 +305,8 @@ class LocalDataView(BaseView):
             )
             return None
 
+        self._page_load_generation += 1
+        generation = self._page_load_generation
         service = self._record_service
         query = self._build_current_query()
 
@@ -303,16 +314,21 @@ class LocalDataView(BaseView):
             return (service.list_records(query), service.list_categories())
 
         def _on_success(payload: tuple[PagedResult[RecordDto], list[str]]) -> None:
+            if generation != self._page_load_generation:
+                return
             paged, categories = payload
             self._apply_loaded_page(paged, categories)
 
         def _on_error(exc: Exception) -> None:
+            if generation != self._page_load_generation:
+                return
             self.error_occurred.emit("Local Database Error", str(exc))
 
         return self._task_manager.run_in_pool(
             _fetch,
             on_success=_on_success,
             on_error=_on_error,
+            context=self,
         )
 
     def _build_current_query(self) -> RecordQuery:
@@ -334,7 +350,7 @@ class LocalDataView(BaseView):
         self._current_page = min(paged.page, self._total_pages)
 
         self._sync_category_options(categories)
-        self._table_model.set_records(paged.items)
+        self._table_model.set_records(paged.items, batch_size=max(200, self._page_size))
         self._detail_panel.clear()
         self._update_pagination_controls()
         self._update_action_states()
@@ -345,17 +361,15 @@ class LocalDataView(BaseView):
 
     def reset_filters(self) -> None:
         """Clear all active search, category, and status filters."""
-        self._search_input.blockSignals(True)
-        self._category_combo.blockSignals(True)
-        self._status_combo.blockSignals(True)
-        try:
+        self._search_debounce_timer.stop()
+        with (
+            QSignalBlocker(self._search_input),
+            QSignalBlocker(self._category_combo),
+            QSignalBlocker(self._status_combo),
+        ):
             self._search_input.clear()
             self._category_combo.setCurrentIndex(0)
             self._status_combo.setCurrentIndex(0)
-        finally:
-            self._search_input.blockSignals(False)
-            self._category_combo.blockSignals(False)
-            self._status_combo.blockSignals(False)
 
         self._proxy_model.set_search_text("")
         self._proxy_model.set_category_filter(None)
@@ -485,13 +499,13 @@ class LocalDataView(BaseView):
         )
 
         def _task(
-            report_progress: object,
-            is_cancelled: object,
+            report_progress: Callable[[int, int, str], None],
+            is_cancelled: Callable[[], bool],
         ) -> int:
             return workflow.generate_sample_records(
                 effective_count,
-                on_progress=report_progress,  # type: ignore[arg-type]
-                is_cancelled=is_cancelled,  # type: ignore[arg-type]
+                on_progress=report_progress,
+                is_cancelled=is_cancelled,
             )
 
         def _on_progress(current: int, total: int, message: str) -> None:
@@ -525,6 +539,7 @@ class LocalDataView(BaseView):
             on_cancelled=_on_cancelled,
             on_error=_on_error,
             on_finished=_on_finished,
+            context=self,
         )
         self._update_action_states()
         return controller
@@ -559,13 +574,13 @@ class LocalDataView(BaseView):
         self.busy_state_changed.emit(True, "Exporting records to JSON...", 0, True)
 
         def _task(
-            report_progress: object,
-            is_cancelled: object,
+            report_progress: Callable[[int, int, str], None],
+            is_cancelled: Callable[[], bool],
         ) -> int:
             return workflow.export_records_to_json(
                 output_path,
-                on_progress=report_progress,  # type: ignore[arg-type]
-                is_cancelled=is_cancelled,  # type: ignore[arg-type]
+                on_progress=report_progress,
+                is_cancelled=is_cancelled,
             )
 
         def _on_progress(current: int, total: int, message: str) -> None:
@@ -595,6 +610,7 @@ class LocalDataView(BaseView):
             on_cancelled=_on_cancelled,
             on_error=_on_error,
             on_finished=_on_finished,
+            context=self,
         )
         self._update_action_states()
         return controller
@@ -645,7 +661,18 @@ class LocalDataView(BaseView):
         if file_path:
             self.export_json_async(Path(file_path))
 
+    def _on_search_text_changed(self, text: str) -> None:
+        self._proxy_model.set_search_text(text)
+        if self._record_service is not None:
+            self._search_debounce_timer.start()
+
+    def _on_debounced_search(self) -> None:
+        self._current_page = 1
+        if self._record_service is not None:
+            self.load_page_async()
+
     def _on_filters_changed(self) -> None:
+        self._search_debounce_timer.stop()
         self._proxy_model.set_search_text(self._search_input.text())
         self._proxy_model.set_category_filter(self._category_combo.currentData())
         self._proxy_model.set_status_filter(self._status_combo.currentData())
@@ -696,8 +723,7 @@ class LocalDataView(BaseView):
 
     def _sync_category_options(self, categories: list[str]) -> None:
         current_value = self._category_combo.currentData()
-        self._category_combo.blockSignals(True)
-        try:
+        with QSignalBlocker(self._category_combo):
             self._category_combo.clear()
             self._category_combo.addItem("All Categories", None)
             for category in categories:
@@ -705,8 +731,6 @@ class LocalDataView(BaseView):
             if current_value is not None:
                 idx = self._category_combo.findData(current_value)
                 self._category_combo.setCurrentIndex(idx if idx >= 0 else 0)
-        finally:
-            self._category_combo.blockSignals(False)
 
     def _update_pagination_controls(self) -> None:
         self._total_pages = max(1, (self._total_count + self._page_size - 1) // self._page_size)

@@ -19,9 +19,11 @@ from PySide6.QtWidgets import (
 from application.dto.settings_dto import ApplicationSettingsDto
 from application.exceptions import ApplicationError
 from application.services.remote_item_service import RemoteItemService
-from presentation.views.base_view import BaseView
+from presentation.views.base_view import BaseView, resolve_effective_rest_settings
 
 _AUTH_TYPES: tuple[str, ...] = ("none", "bearer", "api_key")
+_MIN_TIMEOUT_MS = 100
+_MAX_TIMEOUT_MS = 120_000
 
 
 class SettingsView(BaseView):
@@ -136,25 +138,19 @@ class SettingsView(BaseView):
         form = QFormLayout(group)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
-        initial_url = (
-            self._remote_item_service.base_url
-            if self._remote_item_service is not None and self._remote_item_service.base_url
-            else self._settings_dto.rest_base_url
-        )
-        initial_timeout = (
-            self._remote_item_service.timeout_ms
-            if self._remote_item_service is not None and self._remote_item_service.timeout_ms > 0
-            else self._settings_dto.rest_timeout_ms
+        initial_url, initial_timeout = resolve_effective_rest_settings(
+            self._settings_dto,
+            self._remote_item_service,
         )
 
         self._base_url_input = QLineEdit(initial_url, group)
         self._base_url_input.setPlaceholderText("https://api.example.com/v1")
 
         self._timeout_spinbox = QSpinBox(group)
-        self._timeout_spinbox.setRange(100, 120000)
+        self._timeout_spinbox.setRange(_MIN_TIMEOUT_MS, _MAX_TIMEOUT_MS)
         self._timeout_spinbox.setSingleStep(500)
         self._timeout_spinbox.setSuffix(" ms")
-        self._timeout_spinbox.setValue(max(100, min(120000, initial_timeout)))
+        self._timeout_spinbox.setValue(max(_MIN_TIMEOUT_MS, min(_MAX_TIMEOUT_MS, initial_timeout)))
 
         self._auth_type_combo = QComboBox(group)
         for auth_type in _AUTH_TYPES:
@@ -222,10 +218,10 @@ class SettingsView(BaseView):
     def refresh(self) -> None:
         """Synchronize displayed runtime REST values and emit status confirmation."""
         if self._remote_item_service is not None:
-            if self._remote_item_service.base_url:
-                self._base_url_input.setText(self._remote_item_service.base_url)
-            if self._remote_item_service.timeout_ms > 0:
-                self._timeout_spinbox.setValue(
-                    max(100, min(120000, self._remote_item_service.timeout_ms))
-                )
+            base_url, timeout_ms = resolve_effective_rest_settings(
+                self._settings_dto,
+                self._remote_item_service,
+            )
+            self._base_url_input.setText(base_url)
+            self._timeout_spinbox.setValue(max(_MIN_TIMEOUT_MS, min(_MAX_TIMEOUT_MS, timeout_ms)))
         self.status_message_requested.emit("Settings display refreshed.", 3000)

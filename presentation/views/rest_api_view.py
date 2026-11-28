@@ -59,7 +59,7 @@ class RestApiView(BaseView):
 
         self._request_counter: int = 0
         self._active_request_id: int | None = None
-        self._cancelled_request_id: int | None = None
+        self._cancelled_request_ids: set[int] = set()
         self._active_handle: Any = None
 
         self._table_model = RemoteItemTableModel(self)
@@ -237,7 +237,8 @@ class RestApiView(BaseView):
 
     def fetch_items(self) -> None:
         """Fetch remote items asynchronously from the configured endpoint."""
-        if self._remote_item_service is None:
+        service = self._remote_item_service
+        if service is None:
             self.error_occurred.emit("Unavailable", "REST API service is not configured.")
             return
 
@@ -254,11 +255,17 @@ class RestApiView(BaseView):
                 3000,
             )
 
-        handle = self._remote_item_service.list_items(
-            on_success=_on_success,
-            on_error=lambda err: self._handle_request_error(request_id, err),
-            endpoint=endpoint,
-        )
+        try:
+            handle = service.list_items(
+                on_success=_on_success,
+                on_error=lambda err: self._handle_request_error(request_id, err),
+                endpoint=endpoint,
+            )
+        except ApplicationError as exc:
+            self._finish_request(request_id)
+            self.error_occurred.emit("REST API Error", str(exc))
+            return
+
         self._store_handle_if_active(request_id, handle)
 
     def add_item(self) -> None:
@@ -392,7 +399,8 @@ class RestApiView(BaseView):
 
     def delete_selected_item(self) -> None:
         """Delete the selected remote item asynchronously after optional confirmation."""
-        if self._remote_item_service is None:
+        service = self._remote_item_service
+        if service is None:
             self.error_occurred.emit("Unavailable", "REST API service is not configured.")
             return
 
@@ -427,12 +435,18 @@ class RestApiView(BaseView):
                 3000,
             )
 
-        handle = self._remote_item_service.delete_item(
-            item_id,
-            on_success=_on_success,
-            on_error=lambda err: self._handle_request_error(request_id, err),
-            endpoint=endpoint,
-        )
+        try:
+            handle = service.delete_item(
+                item_id,
+                on_success=_on_success,
+                on_error=lambda err: self._handle_request_error(request_id, err),
+                endpoint=endpoint,
+            )
+        except ApplicationError as exc:
+            self._finish_request(request_id)
+            self.error_occurred.emit("REST API Error", str(exc))
+            return
+
         self._store_handle_if_active(request_id, handle)
 
     def cancel_active_request(self) -> None:
@@ -440,7 +454,8 @@ class RestApiView(BaseView):
         if self._active_request_id is None and self._active_handle is None:
             return
 
-        self._cancelled_request_id = self._active_request_id
+        if self._active_request_id is not None:
+            self._cancelled_request_ids.add(self._active_request_id)
         self._active_request_id = None
         handle = self._active_handle
         self._active_handle = None
@@ -459,10 +474,19 @@ class RestApiView(BaseView):
         return text if text else "/items"
 
     def _begin_request(self, message: str) -> int:
+        if self._active_handle is not None or self.has_active_request():
+            superseded_id = self._active_request_id
+            if superseded_id is not None:
+                self._cancelled_request_ids.add(superseded_id)
+            superseded_handle = self._active_handle
+            self._active_handle = None
+            self._active_request_id = None
+            if superseded_handle is not None:
+                superseded_handle.cancel()
+
         self._request_counter += 1
         request_id = self._request_counter
         self._active_request_id = request_id
-        self._cancelled_request_id = None
         self._active_handle = None
         self.busy_state_changed.emit(True, message, None, True)
         self._update_action_states()
@@ -482,8 +506,8 @@ class RestApiView(BaseView):
         return True
 
     def _handle_request_error(self, request_id: int, error: ApplicationError) -> None:
-        if self._cancelled_request_id == request_id:
-            self._cancelled_request_id = None
+        if request_id in self._cancelled_request_ids:
+            self._cancelled_request_ids.discard(request_id)
             return
         if not self._finish_request(request_id):
             return

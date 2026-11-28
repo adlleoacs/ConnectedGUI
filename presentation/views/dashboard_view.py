@@ -16,7 +16,7 @@ from application.dto.settings_dto import ApplicationSettingsDto
 from application.exceptions import ApplicationError
 from application.services.record_service import RecordService
 from application.services.remote_item_service import RemoteItemService
-from presentation.views.base_view import BaseView
+from presentation.views.base_view import BaseView, resolve_effective_rest_settings
 
 
 class DashboardView(BaseView):
@@ -117,13 +117,17 @@ class DashboardView(BaseView):
             else "Status: Not connected"
         )
         self._rest_status_label = QLabel(status_text, group)
+        base_url, timeout_ms = resolve_effective_rest_settings(
+            self._settings_dto,
+            self._remote_item_service,
+        )
         self._rest_endpoint_label = QLabel(
-            f"Base URL: {self._effective_base_url()}",
+            f"Base URL: {base_url}",
             group,
         )
         self._rest_endpoint_label.setWordWrap(True)
         self._rest_timeout_label = QLabel(
-            f"Timeout: {self._effective_timeout_ms()} ms",
+            f"Timeout: {timeout_ms} ms",
             group,
         )
         default_ep = (
@@ -151,7 +155,11 @@ class DashboardView(BaseView):
         form.addRow("Application:", QLabel(self._settings_dto.app_name, group))
         form.addRow("Version:", QLabel(self._settings_dto.app_version, group))
         form.addRow("Database Path:", QLabel(self._settings_dto.database_path, group))
-        self._config_base_url_label = QLabel(self._effective_base_url(), group)
+        base_url, _timeout_ms = resolve_effective_rest_settings(
+            self._settings_dto,
+            self._remote_item_service,
+        )
+        self._config_base_url_label = QLabel(base_url, group)
         form.addRow("REST Base URL:", self._config_base_url_label)
         form.addRow("REST Authentication:", QLabel(auth_status, group))
         form.addRow("Log Level:", QLabel(self._settings_dto.log_level, group))
@@ -180,16 +188,6 @@ class DashboardView(BaseView):
         layout.addStretch(1)
         return group
 
-    def _effective_base_url(self) -> str:
-        if self._remote_item_service is not None and self._remote_item_service.base_url:
-            return self._remote_item_service.base_url
-        return self._settings_dto.rest_base_url
-
-    def _effective_timeout_ms(self) -> int:
-        if self._remote_item_service is not None and self._remote_item_service.timeout_ms > 0:
-            return self._remote_item_service.timeout_ms
-        return self._settings_dto.rest_timeout_ms
-
     def _refresh_metrics(self) -> None:
         if self._record_service is not None:
             try:
@@ -203,8 +201,10 @@ class DashboardView(BaseView):
             self._total_records_label.setText("Total Records: N/A")
             self._category_count_label.setText("Categories: N/A")
 
-        base_url = self._effective_base_url()
-        timeout_ms = self._effective_timeout_ms()
+        base_url, timeout_ms = resolve_effective_rest_settings(
+            self._settings_dto,
+            self._remote_item_service,
+        )
         self._rest_endpoint_label.setText(f"Base URL: {base_url}")
         self._rest_timeout_label.setText(f"Timeout: {timeout_ms} ms")
         self._config_base_url_label.setText(base_url)

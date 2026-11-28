@@ -113,7 +113,10 @@ class RestItemRepository:
         token: str | None = None,
     ) -> None:
         """Configure base URL, timeout, and authentication strategy on the client."""
-        auth_strategy = create_auth_strategy(auth_type, token=token)
+        try:
+            auth_strategy = create_auth_strategy(auth_type, token=token)
+        except ValueError as exc:
+            raise ValidationError(str(exc), {"auth": str(exc)}) from exc
         self._client.configure(base_url, timeout_ms, auth_strategy=auth_strategy)
 
     def list_items(
