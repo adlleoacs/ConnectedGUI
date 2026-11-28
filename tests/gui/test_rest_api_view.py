@@ -640,3 +640,42 @@ def test_dashboard_view_displays_live_sqlite_record_count(
     record_service.delete_record(first_id)
     dashboard.refresh()
     assert dashboard.total_records_label.text() == "Total Records: 2"
+
+
+def test_rest_api_view_supersedes_overlapping_fetch_cleanly(
+    qtbot: QtBot,
+    rest_wiring: tuple[_GuiMockRestServer, QtRestClient, RemoteItemService, ApplicationSettingsDto],
+) -> None:
+    """Starting refresh() while /slow is in flight supersedes it without errors or stale data."""
+    _server, client, service, settings_dto = rest_wiring
+    view = RestApiView(settings_dto, remote_item_service=service, confirm_delete=False)
+    qtbot.addWidget(view)
+    view.show()
+    qtbot.waitExposed(view)
+
+    error_events: list[tuple[str, str]] = []
+    view.error_occurred.connect(lambda title, msg: error_events.append((title, msg)))
+
+    view.endpoint_input.setText("/slow")
+    qtbot.mouseClick(_find_button(view, "Fetch"), Qt.MouseButton.LeftButton)
+    assert view.has_active_request() is True
+
+    # Supersede the in-flight /slow request with an immediate refresh() on /items
+    view.endpoint_input.setText("/items")
+    view.refresh()
+
+    qtbot.waitUntil(
+        lambda: not view.has_active_request() and view.table_model.rowCount() == 2,
+        timeout=3000,
+    )
+
+    # Wait briefly to confirm no delayed error or stale overwrite arrives from /slow
+    qtbot.wait(200)
+
+    assert error_events == []
+    assert view.table_model.rowCount() == 2
+    assert [view.table_model.item_at(i).title for i in range(2)] == [
+        "Remote Alpha",
+        "Remote Beta",
+    ]
+    assert client.active_request_count == 0

@@ -25,7 +25,10 @@ from data_access.integrations.rest.authentication import (
     BearerTokenAuth,
 )
 from data_access.integrations.rest.client import QtRestClient
-from data_access.integrations.rest.repositories.rest_item_repository import _item_path
+from data_access.integrations.rest.repositories.rest_item_repository import (
+    RestItemRepository,
+    _item_path,
+)
 from infrastructure.configuration.settings import AppConfig, ConfigManager
 from infrastructure.logging.logger import resolve_log_level
 from presentation.models.scene_list_model import (
@@ -409,3 +412,16 @@ def test_packaging_build_commands_and_dry_run(
     captured = capsys.readouterr()
     assert "DRY_RUN:" in captured.out
     assert str(out_dir) in captured.out
+
+
+def test_rest_item_repository_configure_translates_crlf_to_validation_error() -> None:
+    """RestItemRepository.configure translates CRLF auth ValueError to ValidationError."""
+    repository = RestItemRepository()
+    with pytest.raises(ValidationError) as exc_info:
+        repository.configure(
+            "https://api.example.com",
+            5000,
+            auth_type="bearer",
+            token="bad\r\ntoken",
+        )
+    assert "auth" in exc_info.value.field_errors

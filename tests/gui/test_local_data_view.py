@@ -564,3 +564,90 @@ def test_record_form_dialog_displays_inline_validation_error(
     assert dialog.saved_record is not None
     assert dialog.saved_record.code == "REC-VAL-1"
     assert dialog.error_label.isVisible() is False
+
+
+def test_local_data_view_debounces_rapid_search_input_and_stops_on_reset(
+    qtbot: QtBot,
+    monkeypatch: pytest.MonkeyPatch,
+    sqlite_wiring: tuple[SqliteConnectionManager, RecordService, DataSyncWorkflow],
+) -> None:
+    """Rapid typing debounces into a single async query and reset_filters stops pending timer."""
+    _manager, service, workflow = sqlite_wiring
+    service.bulk_create_records(
+        [
+            CreateRecordRequest(
+                code="REC-A1",
+                title="Alpha Telemetry",
+                category="Engineering",
+                status="active",
+                priority=2,
+            ),
+            CreateRecordRequest(
+                code="REC-B1",
+                title="Beta Diagnostics",
+                category="Operations",
+                status="active",
+                priority=2,
+            ),
+            CreateRecordRequest(
+                code="REC-G1",
+                title="Gamma Ledger",
+                category="Finance",
+                status="draft",
+                priority=1,
+            ),
+        ]
+    )
+
+    view = LocalDataView(record_service=service, data_sync_workflow=workflow, confirm_delete=False)
+    qtbot.addWidget(view)
+    view.show()
+    qtbot.waitExposed(view)
+    view.on_activated()
+    assert view.table_model.rowCount() == 3
+
+    recorded_queries: list[RecordQuery] = []
+    original_list_records = service.list_records
+
+    def _spy_list_records(query: RecordQuery | None = None):
+        recorded_queries.append(query if query is not None else RecordQuery())
+        return original_list_records(query)
+
+    monkeypatch.setattr(service, "list_records", _spy_list_records)
+
+    try:
+        # Rapid typing without waiting 180ms between keystrokes must not fire 3 queries
+        view.search_input.setText("Al")
+        view.search_input.setText("Alp")
+        view.search_input.setText("Alpha")
+        assert recorded_queries == []
+
+        # Wait for the single debounced async query to complete
+        qtbot.waitUntil(
+            lambda: (
+                len(recorded_queries) == 1
+                and view.task_manager.active_pool_task_count() == 0
+                and view.table_model.rowCount() == 1
+            ),
+            timeout=3000,
+        )
+        assert recorded_queries[0].search_text == "Alpha"
+        assert view.proxy_model.rowCount() == 1
+        assert view.proxy_model.index(0, 1).data() == "REC-A1"
+
+        # Typing and immediately clicking Reset Filters stops the pending debounce timer
+        recorded_queries.clear()
+        view.search_input.setText("Beta")
+        assert recorded_queries == []
+        view.reset_filters()
+
+        assert len(recorded_queries) == 1
+        assert recorded_queries[0].search_text == ""
+        assert view.table_model.rowCount() == 3
+
+        # Wait past the 180ms debounce window to confirm no stale search query fires
+        qtbot.wait(250)
+        assert len(recorded_queries) == 1
+        assert view.table_model.rowCount() == 3
+    finally:
+        view.task_manager.shutdown()
