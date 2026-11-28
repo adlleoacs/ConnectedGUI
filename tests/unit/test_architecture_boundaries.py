@@ -38,6 +38,9 @@ FORBIDDEN_IMPORTS_BY_LAYER: dict[str, set[str]] = {
         "data_access",
         "domain",
     },
+    "infrastructure": {
+        "presentation",
+    },
 }
 
 
@@ -110,6 +113,21 @@ def test_layer_import_boundaries(layer: str) -> None:
                 violations.append(f"{rel_path}:{lineno} imports forbidden '{imported}'")
 
     assert not violations, "Architecture boundary violations:\n" + "\n".join(violations)
+
+
+def test_main_entrypoint_import_boundaries() -> None:
+    """Verify main.py never imports domain or data_access directly."""
+    main_file = PROJECT_ROOT / "main.py"
+    assert main_file.is_file(), f"Expected entry point {main_file} to exist"
+
+    forbidden_layers = set(LAYER_DIRS) - {"infrastructure", "presentation"}
+    violations: list[str] = []
+    for lineno, imported in _extract_imported_modules(main_file):
+        top_level = imported.split(".")[0]
+        if top_level in forbidden_layers:
+            violations.append(f"main.py:{lineno} imports forbidden '{imported}'")
+
+    assert not violations, "Entry point boundary violations:\n" + "\n".join(violations)
 
 
 def test_all_layer_files_parse_cleanly() -> None:
