@@ -5,9 +5,9 @@
 ## 1. Current Status
 
 - **Project**: `data-manager` (`Data Manager` v`0.1.0`)
-- **Current Phase**: `Phase 9 (Section 10) — 3D Visualization Module (Completed — All Phases 1–9 Verified)`
+- **Current Phase**: `Section 13 — Code Quality, Independent Review & Automated QA (Completed — APPROVED)`
 - **Target Runtime**: Python `>=3.11`, `PySide6 >=6.12.0`
-- **Next Checkpoint**: `Release / Deployment Ready`
+- **Next Checkpoint**: `Release / Deployment Ready (CI-Gated on release)`
 
 ## 2. Requirements Traceability Matrix
 
@@ -29,7 +29,7 @@
 | **NFR-02** | **Non-Blocking UI Thread**: Keep database, bulk workflows, and REST I/O off the Qt main thread via `LongRunningWorker`/`WorkerThreadController`, `FunctionRunnable`, `BackgroundTaskManager`, and `QNetworkAccessManager`. | Verified in `tests/gui/test_workers.py` and `tests/gui/test_rest_api_view.py`. | Phases 4–7 | **Completed / Verified** |
 | **NFR-03** | **Credential & Secret Hygiene**: Never persist REST tokens in `config/settings.json`; read `DATAMANAGER_REST_API_TOKEN` from environment and expose only `rest_auth_configured: bool` to Presentation. | Verified in `tests/unit/test_configuration.py` (ADR-004). | Phase 1 | **Completed / Verified** |
 | **NFR-04** | **Observability & Crash Safety**: Idempotent console + `RotatingFileHandler` logging (`logs/datamanager.log`) and global `sys.excepthook` error routing to `MainWindow.show_error()`. | Verified in `tests/unit/test_logging.py`, `tests/unit/test_error_handling.py`, and `tests/integration/test_reliability_and_scale.py`. | Phase 1, 7 | **Completed / Verified** |
-| **NFR-05** | **Headless CI & Packaging Readiness**: Full `pytest` + `pytest-qt` execution under `QT_QPA_PLATFORM=offscreen` plus wheel/console-script packaging (`data-manager`, including `presentation/qml/*.qml`). | Verified via `QT_QPA_PLATFORM=offscreen venv/bin/pytest -v` (**164 passed**) and wheel/external CWD launch smoke check. | Phases 1–9 | **Completed / Verified** |
+| **NFR-05** | **Headless CI & Packaging Readiness**: Full `pytest` + `pytest-qt` execution under `QT_QPA_PLATFORM=offscreen` plus wheel/console-script packaging (`data-manager`, including `presentation/qml/*.qml`). | Verified via `QT_QPA_PLATFORM=offscreen venv/bin/coverage run -m pytest -q` (**178 passed**, **87%** coverage), `ruff`, `mypy`, and `.github/workflows/ci.yml` wheel QML asset check. | Phases 1–9, Sec. 13 | **Completed / Verified** |
 
 ### 2.3 Section 10 — 3D Visualization Functional Requirements (`FR-3D-01`–`FR-3D-13`)
 
@@ -62,15 +62,17 @@
 | **Phase 7** | **Background Workers & Reliability** | `LongRunningWorker`, `WorkerThreadController`, `FunctionRunnable`, `BackgroundTaskManager`, async bulk generation/export/query integration, 5k-row scale, WAL concurrency, and network/DB fault tests. | **Completed** |
 | **Phase 8** | **Packaging** | `pyproject.toml` `setuptools` build config & `data-manager` console script, `packaging/build.py` (`editable`, `wheel`, `pyside6-deploy`), `packaging/README.md`, and final documentation. | **Completed** |
 | **Phase 9** | **3D Visualization Module** | Section 10 `SceneProjectionService`, `Scene*Dto`, `SceneObjectListModel`, `SceneGroupListModel`, `Scene3DBridge`, `Scene3DView.qml` (`QtQuick3D`), `Visualization3DView`, `MainWindow` 3D tab, QML package-data, and unit/GUI tests. | **Completed** |
+| **Section 13** | **Code Quality, Independent Review & Automated QA** | `ruff` + `mypy` + `coverage.py` + `.pre-commit-config.yaml`, two independent `code-review-agent` reviews + re-review **`APPROVED`**, regression tests, rebase-only branching, and `.github/workflows/ci.yml` self-hosted CI gate. | **Completed (`APPROVED`)** |
 
-## 4. Agent Deliverables & Architectural Decisions (Phases 1–9)
+## 4. Agent Deliverables & Architectural Decisions (Phases 1–9 & Section 13)
 
-| Agent / Role | Deliverables Across Phases 1–9 | Integration Status |
+| Agent / Role | Deliverables Across Phases 1–9 & Section 13 | Integration Status |
 | --- | --- | --- |
-| **Orchestrator / Core** | Repository structure, `pyproject.toml` (`setuptools`, `data-manager` script, `qml/*.qml` package-data), `domain/` (`DataRecord`, `RemoteItem`, value objects, rules, exceptions), `application/` (DTOs, protocols, `RecordService`, `RemoteItemService`, `SceneProjectionService`, `DataSyncWorkflow`, `exceptions.py`), `data_access/` (SQLite WAL + `v001`/`v002` migrations + `QtRestClient` + `AuthStrategy`), `infrastructure/` (`ConfigManager`, `logger`, `error_handling`, `DependencyContainer`), and `packaging/` (`build.py`, `README.md`). | **Completed & Integrated** |
-| **GUI Agent** | `main.py`, `MainWindow`, `NavigationSidebar`, `StatusIndicatorWidget`, `BaseView`, `DashboardView`, `LocalDataView`, `RestApiView`, `Visualization3DView`, `SettingsView`, `RecordTableModel`, `RemoteItemTableModel`, `RecordFilterProxyModel`, `SceneObjectListModel`, `SceneGroupListModel`, `Scene3DBridge`, `Scene3DView.qml`, `RecordFormDialog`, `RecordDetailPanel` (`QDataWidgetMapper`), `RemoteItemFormDialog`, and `presentation/workers/` (`LongRunningWorker`, `WorkerThreadController`, `FunctionRunnable`, `BackgroundTaskManager`). | **Completed & Integrated** |
-| **Testing Agent** | Comprehensive unit (`tests/unit/`), integration (`tests/integration/`), and offscreen `pytest-qt` GUI (`tests/gui/`) test suites covering AST boundaries, domain/services/workflows, `SceneProjectionService`, SQLite WAL/scale/faults, REST auth/cancellation/errors, UI views/workers, and `QtQuick3D` `Visualization3DView`. | **Completed & Passing (164/164)** |
-| **Documentation Agent** | `docs/architecture.md`, `docs/development_tracking.md`, and `README.md` finalized for Phases 1–9. | **Completed** |
+| **Orchestrator / Core** | Repository structure, `pyproject.toml` (`setuptools`, `data-manager` script, `qml/*.qml` package-data, `ruff`/`mypy`/`coverage` config), `domain/`, `application/`, `data_access/`, `infrastructure/`, `packaging/`, `.pre-commit-config.yaml`, `.github/workflows/ci.yml`, and Section 13 review remediations. | **Completed & Integrated** |
+| **GUI Agent** | `main.py`, `MainWindow`, `NavigationSidebar`, `StatusIndicatorWidget`, `BaseView`, `DashboardView`, `LocalDataView`, `RestApiView`, `Visualization3DView`, `SettingsView`, Qt models/dialogs/3D QML (`Scene3DView.qml`), `presentation/workers/`, debounced async search, overlapping REST cancellation, and `QQuick3D` optimization. | **Completed & Integrated** |
+| **Testing Agent** | Unit (`tests/unit/`), integration (`tests/integration/`), offscreen `pytest-qt` GUI (`tests/gui/`), and Section 13 regression suites (`test_qa_review_regressions.py`, expanded `test_architecture_boundaries.py`). | **Completed & Passing (178/178, 87% cov)** |
+| **Code Review Agent** | Two independent full-codebase reviews on a higher-throughput model and final re-review sign-off (`Critical: 0`, `High: 0`, `Medium: 0`, `Low: 0`). | **Completed (`APPROVED`)** |
+| **Documentation Agent** | `docs/architecture.md`, `docs/development_tracking.md`, `docs/code_review_report.md`, and `README.md`. | **Completed** |
 
 ### 4.1 Architectural Decision Records
 
@@ -82,24 +84,40 @@
 | **ADR-004** | Non-secret JSON configuration with environment-variable credential lookup (`DATAMANAGER_REST_API_TOKEN`) | Accepted |
 | **ADR-005** | Native `PySide6.QtQuick3D` + QML via `QQuickWidget` with `Software` fallback for headless QPA | Accepted |
 
-## 5. Test Results & Packaging Verification
+## 5. Test Results, QA Gates & Packaging Verification
 
-### 5.1 Automated Test Suite
+### 5.1 Automated Test Suite & QA Gates
 
-- **Command**:
+- **Commands**:
   ```bash
-  QT_QPA_PLATFORM=offscreen venv/bin/pytest -v
+  venv/bin/ruff check .
+  venv/bin/ruff format --check .
+  venv/bin/mypy domain application data_access presentation infrastructure main.py packaging
+  QT_QPA_PLATFORM=offscreen venv/bin/coverage run -m pytest -q
+  venv/bin/coverage report
   ```
-- **Observed Result**: **164 passed** (exit code `0`) on Python `3.14.10` / `PySide6 6.12.0` / `pytest 9.2.0` / `pytest-qt 4.5.0`.
+- **Observed Results**:
+  - `ruff check .`: `All checks passed!` (0 lint errors).
+  - `ruff format --check .`: `104 files already formatted`.
+  - `mypy ...`: `Success: no issues found in 76 source files`.
+  - `pytest` + `coverage`: **178 passed in 8.88s** (`PySide6 6.12.0` / `pytest 9.2.0` / `pytest-qt 4.5.0`) with **87%** total statement+branch coverage across **4,985** statements (`467` missed) and **1,152** branches (`249` missed).
 - **Suite Breakdown**:
-  - `tests/unit/`: **115 passed** (`test_architecture_boundaries.py`, `test_configuration.py`, `test_dependency_container.py`, `test_domain.py`, `test_error_handling.py`, `test_logging.py`, `test_record_service.py`, `test_remote_item_service.py`, `test_scene_projection_service.py`, `test_workflows.py`).
-  - `tests/integration/`: **18 passed** (`test_sqlite_repository.py`, `test_rest_client.py`, `test_reliability_and_scale.py` covering 5,000-row pagination/search/export, concurrent SQLite WAL reads/writes, rollback/invalid-path resilience, REST 401/403/404/503/timeout/connection-refused handling, and `sys.excepthook` integration).
-  - `tests/gui/`: **31 passed** (`test_main_window.py`, `test_local_data_view.py`, `test_rest_api_view.py`, `test_visualization_3d_view.py`, `test_workers.py` covering Model/View rendering, pagination, CRUD dialogs, async REST views, cancellation, `QThread` workers, `QThreadPool` runnables, `QtQuick3D` scene loading/camera/picking/inspector/async SQLite sync, and shutdown).
+  - `tests/unit/`: **127 passed** (including `test_qa_review_regressions.py`, `test_architecture_boundaries.py`, `test_scene_projection_service.py`, domain, configuration, logging, error handling, container, services, and workflows).
+  - `tests/integration/`: **18 passed** (`test_sqlite_repository.py`, `test_rest_client.py`, `test_reliability_and_scale.py`).
+  - `tests/gui/`: **33 passed** (`test_main_window.py`, `test_local_data_view.py`, `test_rest_api_view.py`, `test_visualization_3d_view.py`, `test_workers.py`).
+- **Independent Code Review**: **`APPROVED`** (`Critical: 0`, `High: 0`, `Medium: 0`, `Low: 0`) — full details in [docs/code_review_report.md](code_review_report.md).
 
 ### 5.2 Packaging & External Launch Smoke Check
 
 - **Wheel Artifact**: `data_manager-0.1.0-py3-none-any.whl` built via `packaging/build.py --mode wheel`.
 - **External CWD Smoke Check**: Verified installation and launch of the `data-manager` console entry point from an external working directory, confirming automatic initialization of SQLite schema **v2** (`data/datamanager.db` with `v001_initial_schema` and `v002_add_search_index`) and rotating log creation at `logs/datamanager.log`.
+- **CI Wheel Asset Check**: Verified via `.github/workflows/ci.yml` that `presentation/qml/Scene3DView.qml` is bundled inside the built `.whl`.
+
+### 5.3 Rebase-Only Branching & CI Workflow
+
+- **Integration Branch (`develop`)**: Collects verified feature, refactoring, bugfix, and documentation work.
+- **Release Branch (`release`)**: Production/release branch protected by the automated GitHub Actions quality gate in `.github/workflows/ci.yml` (`push` on `release`, `pull_request` targeting `release` or `develop`) running on `[self-hosted, Linux, X64]`.
+- **Topic Branches (`feat/*`, `refactor/*`, `fix/*`, `docs/*`)**: Developed in isolation, rebased cleanly onto `develop` (`git rebase develop`), and integrated via fast-forward merge (`git merge --ff-only`) to maintain a linear history with zero merge commits.
 
 ## 6. Git Commit Traceability
 
@@ -129,3 +147,16 @@
 | `a5ad0d6` | `feat(qml-3d): implement QtQuick3D perspective/isometric scene, picking, and camera rig` | Phase 9 |
 | `8cece35` | `feat(presentation-3d): add Visualization3DView inspector and MainWindow 3D tab` | Phase 9 |
 | `e5ba8b6` | `test(3d): add unit and pytest-qt suite for SceneProjectionService and 3D Visualization` | Phase 9 |
+| `53ebd9d` | `docs(3d): document QtQuick3D module architecture and FR-3D traceability` | Phase 9 |
+| `e80e4c6` | `chore(qa): configure ruff, mypy, coverage, and pre-commit quality gates` | Section 13 |
+| `a091ec7` | `refactor(domain,application): enforce Python 3.11 generics, domain error translation, and slug deduplication` | Section 13 |
+| `1f0a5b4` | `refactor(sqlite): initialize WAL once per manager and use BEGIN IMMEDIATE transactions` | Section 13 |
+| `9dea1a8` | `refactor(rest): add same-origin auth guard, URL-encode item IDs, and redact secret repr` | Section 13 |
+| `63a8aad` | `refactor(infrastructure): harden JSON config parsing, log-level validation, and timer context` | Section 13 |
+| `451433c` | `refactor(presentation): harden worker shutdown, fix mypy types, debounce search, and optimize 3D QML` | Section 13 |
+| `5b3aa4b` | `style(qa): resolve ruff lint warnings and apply consistent formatting` | Section 13 |
+| `d3f3d1d` | `test(qa): add regression tests for code review findings and boundary rules` | Section 13 |
+| `f48db4c` | `ci: add GitHub Actions QA pipeline for self-hosted Linux X64 runner` | Section 13 / CI |
+| `fd8d8ac` | `ci(release): enforce QA and test suite on release branch and PRs` | Section 13 / CI |
+| `449b00f` | `fix(presentation,rest): debounce search, cancel overlapping REST requests, and translate auth errors` | Section 13 |
+| `8aea37f` | `test(qa): add debounced search, overlapping REST cancel, and auth validation tests` | Section 13 |

@@ -12,7 +12,7 @@ Data Manager is structured around a strict five-layer architecture separating UI
 - **Native PySide6 UI, 3D Visualization & Workers** (`presentation/`): `MainWindow`, `NavigationSidebar`, `DashboardView`, `LocalDataView`, `RestApiView`, `Visualization3DView` (`QtQuick3D` + `QQuickWidget`), `SettingsView`, Qt Model/View adapters (`RecordTableModel`, `RemoteItemTableModel`, `RecordFilterProxyModel`, `SceneObjectListModel`, `SceneGroupListModel`), `QDataWidgetMapper` detail panel, and `QThread`/`QThreadPool` workers managed by `BackgroundTaskManager`.
 - **Typed Configuration, Logging & Packaging** (`infrastructure/`, `packaging/`): Non-secret JSON configuration (`config/settings.json`), `DATAMANAGER_*` environment overrides, rotating-file logging (`logs/datamanager.log`), global `sys.excepthook`, and wheel/editable/standalone packaging.
 
-For detailed layer boundaries, module inventory, and ADRs, see [docs/architecture.md](docs/architecture.md). For requirements traceability, test verification, and commit history, see [docs/development_tracking.md](docs/development_tracking.md).
+For detailed layer boundaries, module inventory, and ADRs, see [docs/architecture.md](docs/architecture.md). For requirements traceability, test verification, and commit history, see [docs/development_tracking.md](docs/development_tracking.md). For the Section 13 independent code review and QA sign-off, see [docs/code_review_report.md](docs/code_review_report.md).
 
 ## 3D Visualization Tab
 
@@ -32,20 +32,24 @@ The **3D Visualization** view (`presentation/views/visualization_3d_view.py` + `
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── ci.yml      # GitHub Actions QA & wheel verification gate ([self-hosted, Linux, X64])
 ├── application/        # DTOs (incl. scene_dto.py), exceptions, protocols, services (incl. scene_projection_service.py), workflows
 ├── data_access/        # SQLite persistence (migrations + WAL) and QtRestClient REST adapters
-├── docs/               # Architecture specification (architecture.md) and tracking (development_tracking.md)
+├── docs/               # architecture.md, development_tracking.md, code_review_report.md
 ├── domain/             # Entities (DataRecord, RemoteItem), value objects, rules, exceptions
 ├── infrastructure/     # Configuration, logging, error handling, DependencyContainer
 ├── packaging/          # Build helper (build.py) and packaging guide (README.md)
-├── presentation/       # PySide6 windows, views (incl. visualization_3d_view.py), widgets, dialogs, models, qml/Scene3DView.qml, workers
+├── presentation/       # PySide6 windows, views, widgets, dialogs, models, qml/Scene3DView.qml, workers
 │   ├── qml/            # QtQuick3D scene definitions (Scene3DView.qml)
 │   └── views/          # BaseView, DashboardView, LocalDataView, RestApiView, visualization_3d_view.py, SettingsView
 ├── tests/              # Unit (unit/), integration (integration/), and offscreen GUI (gui/) suites
+├── .pre-commit-config.yaml # Local pre-commit hooks (ruff, mypy, AST architecture boundaries)
 ├── main.py             # Application entry point (main:main)
-├── pyproject.toml      # Project metadata, setuptools build config, data-manager script, QML package-data, pytest options
+├── pyproject.toml      # Project metadata, setuptools, ruff, mypy, coverage, pytest options
 ├── requirements.txt    # Runtime dependencies (PySide6>=6.12.0)
-└── requirements-dev.txt # Development and test dependencies (pytest, pytest-qt)
+└── requirements-dev.txt # Development, QA, and test dependencies (pytest, pytest-qt, ruff, mypy, coverage, pre-commit)
 ```
 
 ## Setup
@@ -100,11 +104,40 @@ Append `--dry-run` to preview any packaging command before executing it.
 
 ## Test
 
-Run the full automated test suite (unit, AST boundary verification, integration, and headless `pytest-qt` GUI suites):
+Run the full automated test suite (**178 passed**: 127 unit, 18 integration, 33 headless `pytest-qt` GUI tests):
 
 ```bash
 QT_QPA_PLATFORM=offscreen venv/bin/pytest -v
 ```
+
+## Code Quality & Automated QA
+
+Linting (`ruff`), static type checking (`mypy`), statement/branch test coverage (`coverage`), and pre-commit hooks are configured in `pyproject.toml` and `.pre-commit-config.yaml`:
+
+```bash
+# Lint & formatting checks
+venv/bin/ruff check .
+venv/bin/ruff format --check .
+
+# Static type checking (Python 3.11 target, 76 source files)
+venv/bin/mypy domain application data_access presentation infrastructure main.py packaging
+
+# Full test suite with branch coverage (87% total)
+QT_QPA_PLATFORM=offscreen venv/bin/coverage run -m pytest -v
+venv/bin/coverage report
+
+# Install and run pre-commit hooks locally
+venv/bin/pre-commit install
+venv/bin/pre-commit run --all-files
+```
+
+## Branching & CI Workflow
+
+The repository follows a rebase-only Git workflow with two long-lived branches and enforced CI verification:
+
+- **`develop`**: Active integration branch receiving completed topic branches.
+- **`release`**: Release-ready branch protected by `.github/workflows/ci.yml` (`push` on `release`, `pull_request` targeting `release` or `develop`) running on `[self-hosted, Linux, X64]`, executing `ruff check`, `ruff format --check`, `mypy`, `coverage run -m pytest -v`, and wheel QML asset verification (`presentation/qml/Scene3DView.qml`).
+- **Topic Branches (`feat/*`, `refactor/*`, `fix/*`, `docs/*`)**: Branch from `develop`, rebase onto `develop` (`git rebase develop`) before integration, and fast-forward merge (`git merge --ff-only`) to preserve a clean linear history with zero merge commits.
 
 ## Environment Variables
 
