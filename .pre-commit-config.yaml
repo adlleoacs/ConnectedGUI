@@ -13,7 +13,17 @@ repos:
         types: [python]
       - id: mypy-check
         name: Mypy Static Type Check
-        entry: venv/bin/mypy domain application data_access presentation infrastructure main.py packaging
+        entry: venv/bin/mypy domain application data_access presentation infrastructure main.py packaging tools
+        language: system
+        pass_filenames: false
+      - id: import-linter-check
+        name: Import Linter Architecture Contracts
+        entry: venv/bin/lint-imports
+        language: system
+        pass_filenames: false
+      - id: xenon-complexity-gate
+        name: Xenon Complexity Gate
+        entry: venv/bin/xenon --max-absolute C --max-modules B --max-average A domain application data_access presentation infrastructure main.py
         language: system
         pass_filenames: false
       - id: architecture-boundaries

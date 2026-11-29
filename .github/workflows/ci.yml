@@ -40,12 +40,22 @@ jobs:
         run: .ci-venv/bin/ruff format --check .
 
       - name: Run Mypy static type check
-        run: .ci-venv/bin/mypy domain application data_access presentation infrastructure main.py packaging
+        run: .ci-venv/bin/mypy domain application data_access presentation infrastructure main.py packaging tools
+
+      - name: Enforce architecture contracts (Import Linter)
+        run: .ci-venv/bin/lint-imports
+
+      - name: Enforce complexity gates (Xenon)
+        run: .ci-venv/bin/xenon --max-absolute C --max-modules B --max-average A domain application data_access presentation infrastructure main.py
 
       - name: Run Pytest suite with coverage
         run: |
           .ci-venv/bin/coverage run -m pytest -v
           .ci-venv/bin/coverage report
+          .ci-venv/bin/coverage report --include="domain/*,application/*" --fail-under=90
+
+      - name: Run benchmark smoke suite
+        run: .ci-venv/bin/pytest benchmarks --benchmark-disable -q
 
       - name: Verify wheel build includes QML assets
         run: |
