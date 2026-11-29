@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
+from operator import attrgetter
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import (
@@ -71,6 +72,30 @@ class SceneObjectListModel(QAbstractListModel):
         IS_GROUP_SELECTED_ROLE: b"isGroupSelected",
     }
 
+    _ATTR_BY_ROLE: dict[int, str] = {
+        OBJECT_ID_ROLE: "object_id",
+        RECORD_ID_ROLE: "record_id",
+        CODE_ROLE: "code",
+        TITLE_ROLE: "title",
+        CATEGORY_ROLE: "category",
+        GROUP_ID_ROLE: "group_id",
+        STATUS_ROLE: "status",
+        PRIORITY_ROLE: "priority",
+        DESCRIPTION_ROLE: "description",
+        GEOMETRY_TYPE_ROLE: "geometry_type",
+        POS_X_ROLE: "pos_x",
+        POS_Y_ROLE: "pos_y",
+        POS_Z_ROLE: "pos_z",
+        SCALE_X_ROLE: "scale_x",
+        SCALE_Y_ROLE: "scale_y",
+        SCALE_Z_ROLE: "scale_z",
+        COLOR_HEX_ROLE: "color_hex",
+        VISUAL_STATE_ROLE: "visual_state",
+    }
+    _GETTER_BY_ROLE: dict[int, Callable[[SceneObjectDto], object]] = {
+        role: attrgetter(attr) for role, attr in _ATTR_BY_ROLE.items()
+    }
+
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._objects: list[SceneObjectDto] = []
@@ -103,42 +128,9 @@ class SceneObjectListModel(QAbstractListModel):
             return None
 
         obj = self._objects[row]
-        if role == self.OBJECT_ID_ROLE:
-            return obj.object_id
-        if role == self.RECORD_ID_ROLE:
-            return obj.record_id
-        if role == self.CODE_ROLE:
-            return obj.code
-        if role == self.TITLE_ROLE:
-            return obj.title
-        if role == self.CATEGORY_ROLE:
-            return obj.category
-        if role == self.GROUP_ID_ROLE:
-            return obj.group_id
-        if role == self.STATUS_ROLE:
-            return obj.status
-        if role == self.PRIORITY_ROLE:
-            return obj.priority
-        if role == self.DESCRIPTION_ROLE:
-            return obj.description
-        if role == self.GEOMETRY_TYPE_ROLE:
-            return obj.geometry_type
-        if role == self.POS_X_ROLE:
-            return obj.pos_x
-        if role == self.POS_Y_ROLE:
-            return obj.pos_y
-        if role == self.POS_Z_ROLE:
-            return obj.pos_z
-        if role == self.SCALE_X_ROLE:
-            return obj.scale_x
-        if role == self.SCALE_Y_ROLE:
-            return obj.scale_y
-        if role == self.SCALE_Z_ROLE:
-            return obj.scale_z
-        if role == self.COLOR_HEX_ROLE:
-            return obj.color_hex
-        if role == self.VISUAL_STATE_ROLE:
-            return obj.visual_state
+        getter = self._GETTER_BY_ROLE.get(role)
+        if getter is not None:
+            return getter(obj)
         if role == self.IS_SELECTED_ROLE:
             return bool(self._selected_object_id) and obj.object_id == self._selected_object_id
         if role == self.IS_GROUP_SELECTED_ROLE:
@@ -243,6 +235,20 @@ class SceneGroupListModel(QAbstractListModel):
         IS_SELECTED_ROLE: b"isSelected",
     }
 
+    _ATTR_BY_ROLE: dict[int, str] = {
+        GROUP_ID_ROLE: "group_id",
+        LABEL_ROLE: "label",
+        CENTER_X_ROLE: "center_x",
+        CENTER_Z_ROLE: "center_z",
+        PLATE_WIDTH_ROLE: "width",
+        PLATE_DEPTH_ROLE: "depth",
+        COLOR_HEX_ROLE: "color_hex",
+        OBJECT_COUNT_ROLE: "object_count",
+    }
+    _GETTER_BY_ROLE: dict[int, Callable[[SceneGroupDto], object]] = {
+        role: attrgetter(attr) for role, attr in _ATTR_BY_ROLE.items()
+    }
+
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._groups: list[SceneGroupDto] = []
@@ -274,22 +280,9 @@ class SceneGroupListModel(QAbstractListModel):
             return None
 
         group = self._groups[row]
-        if role == self.GROUP_ID_ROLE:
-            return group.group_id
-        if role == self.LABEL_ROLE:
-            return group.label
-        if role == self.CENTER_X_ROLE:
-            return group.center_x
-        if role == self.CENTER_Z_ROLE:
-            return group.center_z
-        if role == self.PLATE_WIDTH_ROLE:
-            return group.width
-        if role == self.PLATE_DEPTH_ROLE:
-            return group.depth
-        if role == self.COLOR_HEX_ROLE:
-            return group.color_hex
-        if role == self.OBJECT_COUNT_ROLE:
-            return group.object_count
+        getter = self._GETTER_BY_ROLE.get(role)
+        if getter is not None:
+            return getter(group)
         if role == self.IS_SELECTED_ROLE:
             return bool(self._selected_group_id) and group.group_id == self._selected_group_id
         if role == Qt.ItemDataRole.DisplayRole:
