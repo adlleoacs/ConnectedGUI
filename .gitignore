@@ -15,6 +15,8 @@ dist/
 *.egg-info/
 config/settings.json
 .coverage
+coverage.json
+.benchmarks/
 htmlcov/
 .mypy_cache/
 .ruff_cache/

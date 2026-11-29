@@ -32,6 +32,7 @@ presentation = ["qml/*.qml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+python_files = ["test_*.py", "bench_*.py"]
 qt_api = "pyside6"
 pythonpath = ["."]
 
@@ -51,6 +52,8 @@ known-first-party = [
     "presentation",
     "infrastructure",
     "packaging",
+    "tools",
+    "benchmarks",
     "main",
 ]
 
@@ -63,6 +66,10 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 exclude = ["^venv/", "^build/", "^dist/"]
 
+[[tool.mypy.overrides]]
+module = ["radon.*", "xenon.*"]
+ignore_missing_imports = true
+
 [tool.coverage.run]
 source = ["domain", "application", "data_access", "presentation", "infrastructure", "main"]
 branch = true
@@ -70,3 +77,60 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_empty = true
+fail_under = 80
+
+[tool.importlinter]
+root_packages = ["domain", "application", "data_access", "presentation", "infrastructure"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Domain layer dependencies"
+type = "forbidden"
+source_modules = ["domain"]
+forbidden_modules = [
+    "application",
+    "data_access",
+    "presentation",
+    "infrastructure",
+    "PySide6",
+    "sqlite3",
+]
+
+[[tool.importlinter.contracts]]
+name = "Application layer dependencies"
+type = "forbidden"
+source_modules = ["application"]
+forbidden_modules = [
+    "data_access",
+    "presentation",
+    "infrastructure",
+    "PySide6",
+    "sqlite3",
+]
+
+[[tool.importlinter.contracts]]
+name = "Data access layer dependencies"
+type = "forbidden"
+source_modules = ["data_access"]
+forbidden_modules = [
+    "presentation",
+    "infrastructure",
+]
+
+[[tool.importlinter.contracts]]
+name = "Presentation layer dependencies"
+type = "forbidden"
+source_modules = ["presentation"]
+forbidden_modules = [
+    "data_access",
+    "infrastructure",
+    "domain",
+    "sqlite3",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Infrastructure layer dependencies"
+type = "forbidden"
+source_modules = ["infrastructure"]
+forbidden_modules = ["presentation"]
