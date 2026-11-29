@@ -43,6 +43,11 @@ FORBIDDEN_IMPORTS_BY_LAYER: dict[str, set[str]] = {
     },
 }
 
+FORBIDDEN_MODULE_PREFIXES_BY_LAYER: dict[str, set[str]] = {
+    "presentation": {"sqlite3", "PySide6.QtNetwork"},
+    "application": {"PySide6.QtNetwork"},
+}
+
 
 def _module_name_for_path(py_file: Path) -> str:
     """Convert a project file path to its dotted Python module name."""
@@ -79,6 +84,20 @@ def _resolve_relative_import(
 
 def _extract_imported_modules(py_file: Path) -> list[tuple[int, str]]:
     """Extract (line_number, dotted_module_name) pairs from a Python file using AST."""
+    return _extract_import_entries(py_file, include_from_aliases=False)
+
+
+def _extract_imported_targets(py_file: Path) -> list[tuple[int, str]]:
+    """Extract imported modules and qualified `from X import Y` targets using AST."""
+    return _extract_import_entries(py_file, include_from_aliases=True)
+
+
+def _extract_import_entries(
+    py_file: Path,
+    *,
+    include_from_aliases: bool,
+) -> list[tuple[int, str]]:
+    """Walk AST imports and optionally include `module.alias` targets."""
     source = py_file.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(py_file))
     imports: list[tuple[int, str]] = []
@@ -88,13 +107,17 @@ def _extract_imported_modules(py_file: Path) -> list[tuple[int, str]]:
             for alias in node.names:
                 imports.append((node.lineno, alias.name))
         elif isinstance(node, ast.ImportFrom):
-            if node.level == 0:
-                if node.module:
-                    imports.append((node.lineno, node.module))
-            else:
-                resolved = _resolve_relative_import(py_file, node.level, node.module)
-                if resolved:
-                    imports.append((node.lineno, resolved))
+            base = (
+                node.module
+                if node.level == 0
+                else _resolve_relative_import(py_file, node.level, node.module)
+            )
+            if base:
+                imports.append((node.lineno, base))
+                if include_from_aliases:
+                    for alias in node.names:
+                        if alias.name != "*":
+                            imports.append((node.lineno, f"{base}.{alias.name}"))
 
     return imports
 
@@ -113,6 +136,24 @@ def test_layer_import_boundaries(layer: str) -> None:
                 violations.append(f"{rel_path}:{lineno} imports forbidden '{imported}'")
 
     assert not violations, "Architecture boundary violations:\n" + "\n".join(violations)
+
+
+@pytest.mark.parametrize("layer", sorted(FORBIDDEN_MODULE_PREFIXES_BY_LAYER))
+def test_forbidden_module_prefixes_by_layer(layer: str) -> None:
+    """Verify layers do not import forbidden submodules (e.g., PySide6.QtNetwork, sqlite3)."""
+    forbidden_prefixes = FORBIDDEN_MODULE_PREFIXES_BY_LAYER[layer]
+    violations: list[str] = []
+
+    for py_file in _iter_layer_files(layer):
+        rel_path = py_file.relative_to(PROJECT_ROOT)
+        for lineno, imported in _extract_imported_targets(py_file):
+            if any(
+                imported == prefix or imported.startswith(prefix + ".")
+                for prefix in forbidden_prefixes
+            ):
+                violations.append(f"{rel_path}:{lineno} imports forbidden '{imported}'")
+
+    assert not violations, "Forbidden module prefix violations:\n" + "\n".join(violations)
 
 
 def test_main_entrypoint_import_boundaries() -> None:
