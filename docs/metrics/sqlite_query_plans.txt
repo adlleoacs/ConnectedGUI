@@ -1,0 +1,20 @@
+SQLite Query Plans (10,000 rows, SQLite WAL mode)
+========================================================================
+[get_by_id] (INDEX/SEARCH, 0.013 ms)
+  - SEARCH data_records USING INTEGER PRIMARY KEY (rowid=?)
+[get_by_code] (INDEX/SEARCH, 0.013 ms)
+  - SEARCH data_records USING INDEX sqlite_autoindex_data_records_1 (code=?)
+[list_records_default_page] (SCAN, 0.049 ms)
+  - SCAN data_records
+[list_records_category_updated_at] (INDEX/SEARCH, 0.535 ms)
+  - SEARCH data_records USING INDEX idx_data_records_category (category=?)
+  - USE TEMP B-TREE FOR ORDER BY
+[list_records_status_title] (INDEX/SEARCH, 0.332 ms)
+  - SEARCH data_records USING INDEX idx_data_records_status (status=?)
+  - USE TEMP B-TREE FOR ORDER BY
+[list_records_like_search] (SCAN, 0.574 ms)
+  - SCAN data_records
+[count_all] (INDEX/SEARCH, 0.033 ms)
+  - SCAN data_records USING COVERING INDEX idx_data_records_title
+[list_categories] (INDEX/SEARCH, 0.224 ms)
+  - SCAN data_records USING COVERING INDEX idx_data_records_category

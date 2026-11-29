@@ -23,18 +23,29 @@ Supporting root modules and packages:
 
 ## 3. Strict Dependency Rules
 
-Dependencies flow strictly inward toward `domain/` and `application/`, with `infrastructure/` acting as the composition root invoked by `main.py`. Compliance is enforced automatically via AST import inspection in `tests/unit/test_architecture_boundaries.py`.
+Dependencies flow strictly inward toward `domain/` and `application/`, with `infrastructure/` acting as the composition root invoked by `main.py`. Compliance is enforced automatically via AST import inspection in `tests/unit/test_architecture_boundaries.py` (covering module prefixes such as `sqlite3` and `PySide6.QtNetwork`) and contract enforcement via `import-linter` (`pyproject.toml`).
 
-### 3.1 Dependency Matrix
+### 3.1 Permitted Dependency Matrix & Layer Rings
+
+Formal layer rings (`RING`) and permitted targets (`ALLOWED`) used by `tools/quality/analysis.py` to compute BCVI, SCVI, and Layer Dependency Compliance (`100.0%` compliant, `0` violations, `0` cycles):
+
+| Layer (`RING`) | Permitted Internal Targets (`ALLOWED`) | Forbidden Targets |
+| --- | --- | --- |
+| **`domain/` (`0`)** | *(none)* | `application`, `data_access`, `presentation`, `infrastructure`, `PySide6`, `sqlite3` |
+| **`application/` (`1`)** | `domain` | `data_access`, `presentation`, `infrastructure`, `PySide6`, `sqlite3` |
+| **`presentation/` (`2`)** | `application` *(transitive `-> domain` via `application` permitted in `import-linter` via `allow_indirect_imports = true`)* | `data_access`, `infrastructure`, direct `domain`, `sqlite3`, `PySide6.QtNetwork` |
+| **`data_access/` (`2`)** | `application`, `domain` | `presentation`, `infrastructure` |
+| **`infrastructure/` (`3`)** | `application`, `domain`, `data_access` | `presentation` |
+| **`main.py` (`4`)** | `infrastructure`, `presentation` | direct `domain`, direct `application`, direct `data_access` |
 
 | From \ To | `presentation/` | `application/` | `domain/` | `data_access/` | `infrastructure/` |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| **`presentation/`** | — | Allowed | Allowed | Forbidden | Forbidden |
+| **`presentation/`** | — | Allowed | Forbidden (direct) | Forbidden | Forbidden |
 | **`application/`** | Forbidden | — | Allowed | Forbidden | Forbidden |
 | **`domain/`** | Forbidden | Forbidden | — | Forbidden | Forbidden |
 | **`data_access/`** | Forbidden | Allowed | Allowed | — | Forbidden |
 | **`infrastructure/`** | Forbidden | Allowed | Allowed | Allowed | — |
-| **`main.py` (Entry Point)** | Allowed | Allowed | Forbidden (direct) | Forbidden (direct) | Allowed |
+| **`main.py` (Entry Point)** | Allowed | Forbidden (direct) | Forbidden (direct) | Forbidden (direct) | Allowed |
 
 Key boundary constraints:
 - `domain/` has zero dependencies on any other internal layer or PySide6 UI classes.

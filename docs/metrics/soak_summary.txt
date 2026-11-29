@@ -1,0 +1,79 @@
+Writing profile results into /tmp/soak.bin
+Iteration | Tracemalloc Current (MiB) | Tracemalloc Peak (MiB) | Max RSS (MiB)
+--- | --- | --- | ---
+1 | 0.509 | 0.671 | 29.64
+20 | 0.559 | 0.975 | 34.18
+40 | 0.561 | 0.978 | 34.18
+60 | 0.563 | 0.980 | 34.36
+80 | 0.564 | 0.980 | 34.38
+100 | 0.565 | 0.982 | 34.38
+120 | 0.566 | 0.983 | 34.39
+140 | 0.566 | 0.983 | 34.39
+160 | 0.566 | 0.984 | 34.39
+180 | 0.567 | 0.984 | 34.42
+200 | 0.567 | 0.984 | 34.42
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+/home/oel/Projects/PySide/ConnectedGUI/venv/bin/python -m memray flamegraph /tmp/soak.bin
+
+📏 Total allocations:
+	49147398
+
+📦 Total memory allocated:
+	20.982GB
+
+📈 Peak memory usage:
+	3.022MB
+
+📊 Histogram of allocation size:
+	min: 1.000B
+	-----------------------------------------------
+	< 4.000B   :   300210 ▇
+	< 15.000B  :        0 
+	< 63.000B  : 37710579 ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇
+	< 255.000B :  9641531 ▇▇▇▇▇▇▇
+	< 1.024kB  :   316497 ▇
+	< 4.095kB  :   618031 ▇
+	< 16.383kB :   259025 ▇
+	< 65.535kB :   201055 ▇
+	< 262.143kB:   100468 ▇
+	<=1.049MB  :        2 ▇
+	-----------------------------------------------
+	max: 1.049MB
+
+📂 Allocator type distribution:
+	 MALLOC: 47017874
+	 REALLOC: 2028173
+	 MMAP: 100405
+	 CALLOC: 946
+
+🥇 Top 5 largest allocating locations (by size):
+	- transaction:/home/oel/Projects/PySide/ConnectedGUI/data_access/persistence/sqlite/connection.py:96 -> 12.098GB
+	- _open_connection:/home/oel/Projects/PySide/ConnectedGUI/data_access/persistence/sqlite/connection.py:38 -> 6.459GB
+	- delete:/home/oel/Projects/PySide/ConnectedGUI/data_access/persistence/sqlite/repositories/sqlite_record_repository.py:202 -> 1.452GB
+	- bulk_create:/home/oel/Projects/PySide/ConnectedGUI/data_access/persistence/sqlite/repositories/sqlite_record_repository.py:216 -> 185.409MB
+	- decode:/usr/lib/python3.14/json/decoder.py:345 -> 115.900MB
+
+🥇 Top 5 largest allocating locations (by number of allocations):
+	- delete:/home/oel/Projects/PySide/ConnectedGUI/data_access/persistence/sqlite/repositories/sqlite_record_repository.py:202 -> 12530053
+	- _open_connection:/home/oel/Projects/PySide/ConnectedGUI/data_access/persistence/sqlite/connection.py:38 -> 11947977
+	- update_wrapper:/usr/lib/python3.14/functools.py:52 -> 1606454
+	- transaction:/home/oel/Projects/PySide/ConnectedGUI/data_access/persistence/sqlite/connection.py:96 -> 1302628
+	- list_records:/home/oel/Projects/PySide/ConnectedGUI/data_access/persistence/sqlite/repositories/sqlite_record_repository.py:120 -> 988780
+
+🥇 Top 5 allocating modules (by size):
+	- connection: 18.642GB total | 18068719 allocations
+	- sqlite_record_repository: 1.722GB total | 15632856 allocations
+	- mappers: 310.754MB total | 5984442 allocations
+	- record_rules: 127.233MB total | 1300028 allocations
+	- record_service: 73.758MB total | 3316884 allocations
+
+🥇 Top 5 allocating modules (by number of allocations):
+	- connection: 18.642GB total | 18068719 allocations
+	- sqlite_record_repository: 1.722GB total | 15632856 allocations
+	- mappers: 310.754MB total | 5984442 allocations
+	- record_service: 73.758MB total | 3316884 allocations
+	- soak: 41.587MB total | 1991226 allocations

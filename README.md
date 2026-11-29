@@ -12,7 +12,7 @@ Data Manager is structured around a strict five-layer architecture separating UI
 - **Native PySide6 UI, 3D Visualization & Workers** (`presentation/`): `MainWindow`, `NavigationSidebar`, `DashboardView`, `LocalDataView`, `RestApiView`, `Visualization3DView` (`QtQuick3D` + `QQuickWidget`), `SettingsView`, Qt Model/View adapters (`RecordTableModel`, `RemoteItemTableModel`, `RecordFilterProxyModel`, `SceneObjectListModel`, `SceneGroupListModel`), `QDataWidgetMapper` detail panel, and `QThread`/`QThreadPool` workers managed by `BackgroundTaskManager`.
 - **Typed Configuration, Logging & Packaging** (`infrastructure/`, `packaging/`): Non-secret JSON configuration (`config/settings.json`), `DATAMANAGER_*` environment overrides, rotating-file logging (`logs/datamanager.log`), global `sys.excepthook`, and wheel/editable/standalone packaging.
 
-For detailed layer boundaries, module inventory, and ADRs, see [docs/architecture.md](docs/architecture.md). For requirements traceability, test verification, and commit history, see [docs/development_tracking.md](docs/development_tracking.md). For the Section 13 independent code review and QA sign-off, see [docs/code_review_report.md](docs/code_review_report.md).
+For detailed layer boundaries, module inventory, and ADRs, see [docs/architecture.md](docs/architecture.md). For requirements traceability, test verification, and commit history, see [docs/development_tracking.md](docs/development_tracking.md). For code review findings, see [docs/code_review_report.md](docs/code_review_report.md). For Section 14 software metrics, coupling/cohesion analysis, and benchmarks, see [docs/software_quality_report.md](docs/software_quality_report.md).
 
 ## 3D Visualization Tab
 
@@ -37,7 +37,9 @@ The **3D Visualization** view (`presentation/views/visualization_3d_view.py` + `
 │       └── ci.yml      # GitHub Actions QA & wheel verification gate ([self-hosted, Linux, X64])
 ├── application/        # DTOs (incl. scene_dto.py), exceptions, protocols, services (incl. scene_projection_service.py), workflows
 ├── data_access/        # SQLite persistence (migrations + WAL) and QtRestClient REST adapters
-├── docs/               # architecture.md, development_tracking.md, code_review_report.md
+├── docs/               # architecture.md, development_tracking.md, code_review_report.md, software_quality_report.md, metrics/
+├── benchmarks/         # pytest-benchmark suites (SQLite, REST, 3D projection, GUI responsiveness)
+├── tools/quality/      # Static metrics collector, markdown reporter, SQLite query plans, soak & render scripts
 ├── domain/             # Entities (DataRecord, RemoteItem), value objects, rules, exceptions
 ├── infrastructure/     # Configuration, logging, error handling, DependencyContainer
 ├── packaging/          # Build helper (build.py) and packaging guide (README.md)
@@ -104,7 +106,7 @@ Append `--dry-run` to preview any packaging command before executing it.
 
 ## Test
 
-Run the full automated test suite (**178 passed**: 127 unit, 18 integration, 33 headless `pytest-qt` GUI tests):
+Run the full automated test suite (**192 passed** across unit, integration, and headless `pytest-qt` GUI suites):
 
 ```bash
 QT_QPA_PLATFORM=offscreen venv/bin/pytest -v
@@ -119,12 +121,25 @@ Linting (`ruff`), static type checking (`mypy`), statement/branch test coverage 
 venv/bin/ruff check .
 venv/bin/ruff format --check .
 
-# Static type checking (Python 3.11 target, 76 source files)
-venv/bin/mypy domain application data_access presentation infrastructure main.py packaging
+# Static type checking (Python 3.11 target)
+venv/bin/mypy domain application data_access presentation infrastructure main.py packaging tools
 
-# Full test suite with branch coverage (87% total)
+# Architecture contracts & Radon/Xenon complexity gate
+venv/bin/lint-imports
+venv/bin/xenon --max-absolute C --max-modules B --max-average A domain application data_access presentation infrastructure main.py
+
+# Full test suite with branch coverage (91.43% line / 87.99% combined; >=90% domain+application)
 QT_QPA_PLATFORM=offscreen venv/bin/coverage run -m pytest -v
 venv/bin/coverage report
+venv/bin/coverage report --include="domain/*,application/*" --fail-under=90
+
+# Collect Section 14 software quality metrics & run performance benchmarks
+QT_QPA_PLATFORM=offscreen venv/bin/pytest benchmarks --benchmark-json=docs/metrics/benchmarks_latest.json -q
+venv/bin/python -m tools.quality.collect_metrics --root . --label snapshot --output /tmp/metrics.json
+venv/bin/python -m tools.quality.report render-markdown /tmp/metrics.json
+venv/bin/python -m tools.quality.sqlite_query_plans
+venv/bin/memray run -o /tmp/soak.bin -m tools.quality.soak && venv/bin/memray stats /tmp/soak.bin
+venv/bin/python -m tools.quality.render_benchmark --output /tmp/render.json
 
 # Install and run pre-commit hooks locally
 venv/bin/pre-commit install

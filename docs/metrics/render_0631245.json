@@ -1,0 +1,46 @@
+{
+  "platform": "wayland",
+  "commit_sha": "0631245",
+  "results": [
+    {
+      "scene_objects": 100,
+      "groups": 10,
+      "frames": 311,
+      "duration_s": 5.001,
+      "avg_fps": 62.19,
+      "p95_frame_ms": 18.83
+    },
+    {
+      "scene_objects": 500,
+      "groups": 10,
+      "frames": 312,
+      "duration_s": 5.0,
+      "avg_fps": 62.39,
+      "p95_frame_ms": 20.68
+    },
+    {
+      "scene_objects": 1000,
+      "groups": 10,
+      "frames": 309,
+      "duration_s": 5.002,
+      "avg_fps": 61.78,
+      "p95_frame_ms": 25.2
+    },
+    {
+      "scene_objects": 2500,
+      "groups": 10,
+      "frames": 298,
+      "duration_s": 5.0,
+      "avg_fps": 59.59,
+      "p95_frame_ms": 18.42
+    },
+    {
+      "scene_objects": 5000,
+      "groups": 10,
+      "frames": 144,
+      "duration_s": 5.002,
+      "avg_fps": 28.79,
+      "p95_frame_ms": 36.36
+    }
+  ]
+}

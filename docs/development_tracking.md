@@ -5,7 +5,7 @@
 ## 1. Current Status
 
 - **Project**: `data-manager` (`Data Manager` v`0.1.0`)
-- **Current Phase**: `Section 13 — Code Quality, Independent Review & Automated QA (Completed — APPROVED)`
+- **Current Phase**: `Section 14 — Software Metrics & Architectural Quality Assessment (Completed)`
 - **Target Runtime**: Python `>=3.11`, `PySide6 >=6.12.0`
 - **Next Checkpoint**: `Release / Deployment Ready (CI-Gated on release)`
 
@@ -63,6 +63,7 @@
 | **Phase 8** | **Packaging** | `pyproject.toml` `setuptools` build config & `data-manager` console script, `packaging/build.py` (`editable`, `wheel`, `pyside6-deploy`), `packaging/README.md`, and final documentation. | **Completed** |
 | **Phase 9** | **3D Visualization Module** | Section 10 `SceneProjectionService`, `Scene*Dto`, `SceneObjectListModel`, `SceneGroupListModel`, `Scene3DBridge`, `Scene3DView.qml` (`QtQuick3D`), `Visualization3DView`, `MainWindow` 3D tab, QML package-data, and unit/GUI tests. | **Completed** |
 | **Section 13** | **Code Quality, Independent Review & Automated QA** | `ruff` + `mypy` + `coverage.py` + `.pre-commit-config.yaml`, two independent `code-review-agent` reviews + re-review **`APPROVED`**, regression tests, rebase-only branching, and `.github/workflows/ci.yml` self-hosted CI gate. | **Completed (`APPROVED`)** |
+| **Section 14** | **Software Metrics & Architectural Quality Assessment** | `radon`, `xenon` (`--max-absolute C --max-modules B --max-average A`), `import-linter`, `tools/quality/` static metrics + historical trend snapshots, `SceneObjectListModel`/`SceneGroupListModel` role-dispatch refactor (`CC 26->9`, `2.3x` sweep speedup), `pytest-benchmark` + SQLite `EXPLAIN QUERY PLAN` + `memray` 200-iter soak + live Wayland 3D FPS benchmark, and `docs/software_quality_report.md`. | **Completed** |
 
 ## 4. Agent Deliverables & Architectural Decisions (Phases 1–9 & Section 13)
 
@@ -105,6 +106,14 @@
   - `tests/unit/`: **127 passed** (including `test_qa_review_regressions.py`, `test_architecture_boundaries.py`, `test_scene_projection_service.py`, domain, configuration, logging, error handling, container, services, and workflows).
   - `tests/integration/`: **18 passed** (`test_sqlite_repository.py`, `test_rest_client.py`, `test_reliability_and_scale.py`).
   - `tests/gui/`: **33 passed** (`test_main_window.py`, `test_local_data_view.py`, `test_rest_api_view.py`, `test_visualization_3d_view.py`, `test_workers.py`).
+- **Automated QA & Section 14 Gate Snapshot (`0631245` / `feat/section-14-quality-metrics`)**:
+  - `ruff check .` / `ruff format --check .`: `0` lint errors, all files formatted.
+  - `mypy domain application data_access presentation infrastructure main.py packaging tools`: `0` issues (`84` source files).
+  - `lint-imports`: `5 kept, 0 broken` (`Domain`, `Application`, `Data access`, `Presentation`, `Infrastructure`).
+  - `xenon --max-absolute C --max-modules B --max-average A domain application data_access presentation infrastructure main.py`: `Passed` (`max CC = 20`, `avg CC = 2.51`, `0` functions `> 20`).
+  - `pytest` + `coverage`: **192 passed in 8.97s** (`91.43%` overall line coverage, `87.99%` combined statement+branch coverage; **98.20%** line / **95.40%** branch coverage on critical `domain + application` layers).
+  - Full metrics, historical trends (`f69ae0b` -> `53ebd9d` -> `06533fa` -> `0631245`), coupling/cohesion tables, and performance benchmarks are recorded in [docs/software_quality_report.md](software_quality_report.md).
+
 - **Independent Code Review**: **`APPROVED`** (`Critical: 0`, `High: 0`, `Medium: 0`, `Low: 0`) — full details in [docs/code_review_report.md](code_review_report.md).
 
 ### 5.2 Packaging & External Launch Smoke Check
@@ -160,3 +169,4 @@
 | `fd8d8ac` | `ci(release): enforce QA and test suite on release branch and PRs` | Section 13 / CI |
 | `449b00f` | `fix(presentation,rest): debounce search, cancel overlapping REST requests, and translate auth errors` | Section 13 |
 | `8aea37f` | `test(qa): add debounced search, overlapping REST cancel, and auth validation tests` | Section 13 |
+| `0631245` | `fix(entry): configure QtQuick3D surface format after QApplication creation` | Section 14 (Defect Fix) |

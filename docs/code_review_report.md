@@ -62,3 +62,28 @@ All automated QA gates were executed directly on branch `docs/section-13-qa-and-
 - **Independent Re-Review Status**: **`APPROVED`**
 - **Open Findings**: `Critical: 0`, `High: 0`, `Medium: 0`, `Low: 0`
 - **CI Enforcement**: Enforced on `release` pushes and `release`/`develop` pull requests via `.github/workflows/ci.yml` on `[self-hosted, Linux, X64]`, including wheel asset verification (`presentation/qml/Scene3DView.qml`).
+
+---
+
+## 7. Section 14 Software Metrics & Architectural Quality Review (Section 14.10)
+
+### 7.1 Review Verdict & Findings Resolution
+
+- **Initial Review Status**: `CHANGES_REQUESTED` (`Critical: 0`, `High: 1`, `Medium: 2`, `Low: 2`)
+- **Re-Verification Status**: **`APPROVED`** (`Critical: 0`, `High: 0`, `Medium: 0`, `Low: 0`)
+
+| ID | Severity | Finding Summary | Resolution & Verification |
+| --- | --- | --- | --- |
+| **H-1** | **High** | `ruff format --check .` failed on `tools/quality/render_benchmark.py`. | Formatted `tools/quality/render_benchmark.py`; re-verified `ruff format --no-cache --check .` (`123 files already formatted`) and `ruff check .` (`All checks passed!`). |
+| **M-1** | **Medium** | `docs/software_quality_report.md` had stale/mismatched LCOM4 (`36`/`1.69`), duplication (`403/7,172`), and typing (`544`/`1,004`) counts vs `section-14-final_0631245.json`. | Reconciled against `docs/metrics/section-14-final_0631245.json`: `43` classes / `1.65` avg LCOM4, `266 / 4,731` normalized logical lines (`5.62%`), `508 / 508` functions & `500 / 500` parameters, and `192 passed`. |
+| **M-2** | **Medium** | `analyze_duplication()` in `tools/quality/analysis.py` mutated outer loop variables `(file_a, idx_a)` when swapping non-alphabetical pairs. | Pre-sorted `sorted_occ = sorted(occurrences)` before pairing and added `test_duplication_three_way_non_alphabetical_modules` (`tests/unit/test_quality_metrics.py`, `7 passed`). |
+| **L-1** | **Low** | Section 10.1/10.2 omitted `data_sweep[1000]`/`[10000]` and `list_records_default_page`. | Added both rows to `docs/software_quality_report.md` matching `benchmarks_0631245.json` and `sqlite_query_plans.txt`. |
+| **L-2** | **Low** | `analyze_type_annotations()` (`508`) vs Radon (`544`) scope difference was undocumented. | Documented in `docs/software_quality_report.md` Section 7 (nested helpers and `if TYPE_CHECKING:`/`else:` `@Property` branches on `Scene3DBridge`). |
+
+### 7.2 Section 14.10 Criteria Sign-Off
+
+- **Complexity & Hotspots**: Max CC reduced `26 -> 20` (`0` functions `> 20`, `12` functions `> 10`, avg CC `2.51`, avg cognitive `1.91`); `xenon --max-absolute C --max-modules B --max-average A` passes.
+- **Architectural Compliance**: `lint-imports` (`5 kept, 0 broken`), `BCVI = 0.0`, `SCVI = 0.0`, `100.0%` layer compliance (`75 / 75` inter-layer edges), `0` cycles, and AST submodule prefix guards (`PySide6.QtNetwork`, `sqlite3`) verified; `allow_indirect_imports = true` on `presentation` safely permits `presentation -> application -> domain` while blocking direct violations.
+- **Coupling & Cohesion**: `domain` (`I=0.0000`) and `application` (`I=0.1852`) form stable cores; `43` evaluated classes average `LCOM4 = 1.65`.
+- **Refactor Evidence (`scene_list_model.py`)**: Dict + `operator.attrgetter` dispatch reduced `SceneObjectListModel.data` CC `26 -> 9` (`-65.4%`) and `SceneGroupListModel.data` CC `14 -> 7` (`-50.0%`), delivering `2.27x` (`1k`: `15.323 ms -> 6.741 ms`) and `2.31x` (`10k`: `159.416 ms -> 68.864 ms`) faster role sweeps with identical behavior across `9` role-pinning and 3D GUI tests.
+- **Coverage, Reliability & Benchmarks**: `192 passed in 8.97s`; `91.43%` overall line coverage (`87.99%` combined >= `80%`) and `98.20%` critical `domain + application` line coverage (`95.40%` branch >= `90%`); GUI heartbeat gaps `10.66–12.08 ms`, 200-cycle `memray` soak leak-free (`0.567 MiB` `tracemalloc` current, `34.42 MiB` Max RSS), and live Wayland QtQuick3D at `59.59–62.39` FPS up to `2,500` objects (`28.79` FPS at `5,000`).

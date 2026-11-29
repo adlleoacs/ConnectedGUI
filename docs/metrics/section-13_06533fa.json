@@ -1,0 +1,1865 @@
+{
+  "meta": {
+    "label": "section-13",
+    "commit_sha": "06533fa",
+    "timestamp_utc": "2026-11-29T13:19:35.194368+00:00",
+    "root": "/tmp/cgui-06533fa",
+    "python_version": "3.14.10",
+    "tool_versions": {
+      "radon": "6.0.1",
+      "xenon": "0.9.3",
+      "import-linter": "2.17",
+      "ruff": "0.17.6",
+      "mypy": "2.4.1",
+      "coverage": "7.17.5",
+      "pytest": "9.2.0",
+      "pytest-qt": "4.5.0",
+      "pytest-benchmark": "5.3.1",
+      "memray": "1.21.0"
+    }
+  },
+  "complexity": {
+    "total_functions": 543,
+    "average_cc": 2.56,
+    "max_cc": 26,
+    "cc_gt_10_count": 14,
+    "cc_gt_20_count": 1,
+    "rank_distribution": {
+      "A": 492,
+      "B": 37,
+      "C": 13,
+      "D": 1,
+      "E": 0,
+      "F": 0
+    },
+    "hotspots": [
+      {
+        "module": "presentation.models.scene_list_model",
+        "layer": "presentation",
+        "qualname": "SceneObjectListModel.data",
+        "lineno": 93,
+        "cc": 26,
+        "rank": "D",
+        "cognitive_complexity": 25
+      },
+      {
+        "module": "infrastructure.configuration.settings",
+        "layer": "infrastructure",
+        "qualname": "ConfigManager._apply_dict",
+        "lineno": 163,
+        "cc": 20,
+        "rank": "C",
+        "cognitive_complexity": 31
+      },
+      {
+        "module": "data_access.integrations.rest.client",
+        "layer": "data_access",
+        "qualname": "QtRestClient._on_reply_finished",
+        "lineno": 357,
+        "cc": 18,
+        "rank": "C",
+        "cognitive_complexity": 24
+      },
+      {
+        "module": "application.services.scene_projection_service",
+        "layer": "application",
+        "qualname": "SceneProjectionService.build_scene",
+        "lineno": 146,
+        "cc": 17,
+        "rank": "C",
+        "cognitive_complexity": 20
+      },
+      {
+        "module": "application.workflows.data_sync_workflow",
+        "layer": "application",
+        "qualname": "DataSyncWorkflow.export_records_to_json",
+        "lineno": 106,
+        "cc": 16,
+        "rank": "C",
+        "cognitive_complexity": 24
+      },
+      {
+        "module": "presentation.models.scene_list_model",
+        "layer": "presentation",
+        "qualname": "SceneGroupListModel.data",
+        "lineno": 264,
+        "cc": 14,
+        "rank": "C",
+        "cognitive_complexity": 13
+      },
+      {
+        "module": "data_access.integrations.rest.mappers",
+        "layer": "data_access",
+        "qualname": "dict_to_remote_item",
+        "lineno": 12,
+        "cc": 13,
+        "rank": "C",
+        "cognitive_complexity": 11
+      },
+      {
+        "module": "application.workflows.data_sync_workflow",
+        "layer": "application",
+        "qualname": "DataSyncWorkflow.generate_sample_records",
+        "lineno": 40,
+        "cc": 12,
+        "rank": "C",
+        "cognitive_complexity": 16
+      },
+      {
+        "module": "data_access.persistence.sqlite.repositories.sqlite_record_repository",
+        "layer": "data_access",
+        "qualname": "SqliteRecordRepository.list_records",
+        "lineno": 66,
+        "cc": 12,
+        "rank": "C",
+        "cognitive_complexity": 10
+      },
+      {
+        "module": "data_access.integrations.rest.client",
+        "layer": "data_access",
+        "qualname": "_extract_error_details",
+        "lineno": 30,
+        "cc": 11,
+        "rank": "C",
+        "cognitive_complexity": 17
+      },
+      {
+        "module": "presentation.workers.task_manager",
+        "layer": "presentation",
+        "qualname": "BackgroundTaskManager.start_long_task",
+        "lineno": 94,
+        "cc": 11,
+        "rank": "C",
+        "cognitive_complexity": 17
+      },
+      {
+        "module": "domain.rules.record_rules",
+        "layer": "domain",
+        "qualname": "validate_data_record",
+        "lineno": 60,
+        "cc": 11,
+        "rank": "C",
+        "cognitive_complexity": 16
+      },
+      {
+        "module": "data_access.persistence.sqlite.connection",
+        "layer": "data_access",
+        "qualname": "SqliteConnectionManager.transaction",
+        "lineno": 90,
+        "cc": 11,
+        "rank": "C",
+        "cognitive_complexity": 14
+      },
+      {
+        "module": "presentation.views.visualization_3d_view",
+        "layer": "presentation",
+        "qualname": "Visualization3DView._update_inspector",
+        "lineno": 605,
+        "cc": 11,
+        "rank": "C",
+        "cognitive_complexity": 12
+      }
+    ],
+    "cognitive_average": 1.96,
+    "cognitive_max": 31,
+    "top_cognitive": [
+      {
+        "module": "infrastructure.configuration.settings",
+        "qualname": "ConfigManager._apply_dict",
+        "lineno": 163,
+        "cognitive_complexity": 31
+      },
+      {
+        "module": "presentation.models.scene_list_model",
+        "qualname": "SceneObjectListModel.data",
+        "lineno": 93,
+        "cognitive_complexity": 25
+      },
+      {
+        "module": "application.workflows.data_sync_workflow",
+        "qualname": "DataSyncWorkflow.export_records_to_json",
+        "lineno": 106,
+        "cognitive_complexity": 24
+      },
+      {
+        "module": "data_access.integrations.rest.client",
+        "qualname": "QtRestClient._on_reply_finished",
+        "lineno": 357,
+        "cognitive_complexity": 24
+      },
+      {
+        "module": "application.services.scene_projection_service",
+        "qualname": "SceneProjectionService.build_scene",
+        "lineno": 146,
+        "cognitive_complexity": 20
+      },
+      {
+        "module": "data_access.integrations.rest.client",
+        "qualname": "_extract_error_details",
+        "lineno": 30,
+        "cognitive_complexity": 17
+      },
+      {
+        "module": "presentation.workers.task_manager",
+        "qualname": "BackgroundTaskManager.start_long_task",
+        "lineno": 94,
+        "cognitive_complexity": 17
+      },
+      {
+        "module": "application.workflows.data_sync_workflow",
+        "qualname": "DataSyncWorkflow.generate_sample_records",
+        "lineno": 40,
+        "cognitive_complexity": 16
+      },
+      {
+        "module": "domain.rules.record_rules",
+        "qualname": "validate_data_record",
+        "lineno": 60,
+        "cognitive_complexity": 16
+      },
+      {
+        "module": "data_access.persistence.sqlite.connection",
+        "qualname": "SqliteConnectionManager.transaction",
+        "lineno": 90,
+        "cognitive_complexity": 14
+      },
+      {
+        "module": "presentation.models.scene_list_model",
+        "qualname": "SceneObjectListModel.update_object_appearance",
+        "lineno": 184,
+        "cognitive_complexity": 14
+      },
+      {
+        "module": "presentation.models.scene_list_model",
+        "qualname": "SceneGroupListModel.data",
+        "lineno": 264,
+        "cognitive_complexity": 13
+      },
+      {
+        "module": "presentation.views.visualization_3d_view",
+        "qualname": "Visualization3DView._update_inspector",
+        "lineno": 605,
+        "cognitive_complexity": 12
+      },
+      {
+        "module": "data_access.integrations.rest.mappers",
+        "qualname": "dict_to_remote_item",
+        "lineno": 12,
+        "cognitive_complexity": 11
+      },
+      {
+        "module": "presentation.workers.task_manager",
+        "qualname": "BackgroundTaskManager.run_in_pool",
+        "lineno": 57,
+        "cognitive_complexity": 11
+      }
+    ]
+  },
+  "maintainability": {
+    "module_count": 75,
+    "average_mi": 65.5,
+    "min_mi": {
+      "module": "presentation.models.scene_list_model",
+      "layer": "presentation",
+      "mi": 0.0,
+      "rank": "C",
+      "sloc": 596
+    },
+    "low_mi_modules": [
+      {
+        "module": "presentation.models.scene_list_model",
+        "layer": "presentation",
+        "mi": 0.0,
+        "rank": "C",
+        "sloc": 596
+      },
+      {
+        "module": "presentation.views.local_data_view",
+        "layer": "presentation",
+        "mi": 4.55,
+        "rank": "C",
+        "sloc": 609
+      },
+      {
+        "module": "presentation.views.visualization_3d_view",
+        "layer": "presentation",
+        "mi": 8.71,
+        "rank": "C",
+        "sloc": 539
+      },
+      {
+        "module": "presentation.views.rest_api_view",
+        "layer": "presentation",
+        "mi": 14.3,
+        "rank": "B",
+        "sloc": 418
+      },
+      {
+        "module": "data_access.integrations.rest.client",
+        "layer": "data_access",
+        "mi": 18.14,
+        "rank": "B",
+        "sloc": 330
+      },
+      {
+        "module": "presentation.models.record_table_model",
+        "layer": "presentation",
+        "mi": 22.03,
+        "rank": "A",
+        "sloc": 199
+      },
+      {
+        "module": "presentation.windows.main_window",
+        "layer": "presentation",
+        "mi": 27.57,
+        "rank": "A",
+        "sloc": 273
+      },
+      {
+        "module": "presentation.dialogs.record_dialog",
+        "layer": "presentation",
+        "mi": 28.58,
+        "rank": "A",
+        "sloc": 286
+      },
+      {
+        "module": "application.services.scene_projection_service",
+        "layer": "application",
+        "mi": 29.9,
+        "rank": "A",
+        "sloc": 287
+      },
+      {
+        "module": "infrastructure.dependency_container",
+        "layer": "infrastructure",
+        "mi": 30.8,
+        "rank": "A",
+        "sloc": 124
+      },
+      {
+        "module": "presentation.dialogs.remote_item_dialog",
+        "layer": "presentation",
+        "mi": 30.83,
+        "rank": "A",
+        "sloc": 189
+      },
+      {
+        "module": "infrastructure.configuration.settings",
+        "layer": "infrastructure",
+        "mi": 31.66,
+        "rank": "A",
+        "sloc": 171
+      },
+      {
+        "module": "application.services.record_service",
+        "layer": "application",
+        "mi": 31.79,
+        "rank": "A",
+        "sloc": 194
+      },
+      {
+        "module": "data_access.persistence.sqlite.repositories.sqlite_record_repository",
+        "layer": "data_access",
+        "mi": 31.99,
+        "rank": "A",
+        "sloc": 201
+      },
+      {
+        "module": "presentation.workers.task_manager",
+        "layer": "presentation",
+        "mi": 32.81,
+        "rank": "A",
+        "sloc": 151
+      },
+      {
+        "module": "presentation.models.remote_item_table_model",
+        "layer": "presentation",
+        "mi": 33.06,
+        "rank": "A",
+        "sloc": 110
+      },
+      {
+        "module": "data_access.persistence.sqlite.connection",
+        "layer": "data_access",
+        "mi": 35.26,
+        "rank": "A",
+        "sloc": 97
+      },
+      {
+        "module": "presentation.models.filter_proxy_model",
+        "layer": "presentation",
+        "mi": 35.62,
+        "rank": "A",
+        "sloc": 84
+      },
+      {
+        "module": "application.services.remote_item_service",
+        "layer": "application",
+        "mi": 35.67,
+        "rank": "A",
+        "sloc": 219
+      },
+      {
+        "module": "application.dto.record_dto",
+        "layer": "application",
+        "mi": 35.87,
+        "rank": "A",
+        "sloc": 102
+      },
+      {
+        "module": "presentation.workers.base_worker",
+        "layer": "presentation",
+        "mi": 36.25,
+        "rank": "A",
+        "sloc": 144
+      },
+      {
+        "module": "data_access.integrations.rest.repositories.rest_item_repository",
+        "layer": "data_access",
+        "mi": 36.43,
+        "rank": "A",
+        "sloc": 198
+      },
+      {
+        "module": "application.workflows.data_sync_workflow",
+        "layer": "application",
+        "mi": 37.07,
+        "rank": "A",
+        "sloc": 147
+      },
+      {
+        "module": "data_access.integrations.rest.authentication",
+        "layer": "data_access",
+        "mi": 38.58,
+        "rank": "A",
+        "sloc": 80
+      },
+      {
+        "module": "presentation.views.dashboard_view",
+        "layer": "presentation",
+        "mi": 38.74,
+        "rank": "A",
+        "sloc": 179
+      },
+      {
+        "module": "presentation.views.settings_view",
+        "layer": "presentation",
+        "mi": 40.74,
+        "rank": "A",
+        "sloc": 185
+      },
+      {
+        "module": "domain.rules.record_rules",
+        "layer": "domain",
+        "mi": 41.92,
+        "rank": "A",
+        "sloc": 130
+      },
+      {
+        "module": "data_access.integrations.rest.mappers",
+        "layer": "data_access",
+        "mi": 45.72,
+        "rank": "A",
+        "sloc": 50
+      },
+      {
+        "module": "data_access.persistence.sqlite.migrations.migrator",
+        "layer": "data_access",
+        "mi": 47.58,
+        "rank": "A",
+        "sloc": 100
+      },
+      {
+        "module": "presentation.widgets.navigation_sidebar",
+        "layer": "presentation",
+        "mi": 48.65,
+        "rank": "A",
+        "sloc": 64
+      },
+      {
+        "module": "domain.value_objects.record_status",
+        "layer": "domain",
+        "mi": 48.72,
+        "rank": "A",
+        "sloc": 54
+      },
+      {
+        "module": "presentation.widgets.status_indicator",
+        "layer": "presentation",
+        "mi": 49.25,
+        "rank": "A",
+        "sloc": 67
+      },
+      {
+        "module": "presentation.views.base_view",
+        "layer": "presentation",
+        "mi": 52.86,
+        "rank": "A",
+        "sloc": 40
+      },
+      {
+        "module": "domain.entities.data_record",
+        "layer": "domain",
+        "mi": 53.21,
+        "rank": "A",
+        "sloc": 36
+      },
+      {
+        "module": "application.dto.scene_dto",
+        "layer": "application",
+        "mi": 54.1,
+        "rank": "A",
+        "sloc": 40
+      },
+      {
+        "module": "main",
+        "layer": "main",
+        "mi": 54.19,
+        "rank": "A",
+        "sloc": 44
+      },
+      {
+        "module": "data_access.persistence.sqlite.mappers",
+        "layer": "data_access",
+        "mi": 55.8,
+        "rank": "A",
+        "sloc": 48
+      },
+      {
+        "module": "application.exceptions",
+        "layer": "application",
+        "mi": 56.64,
+        "rank": "A",
+        "sloc": 40
+      },
+      {
+        "module": "infrastructure.error_handling",
+        "layer": "infrastructure",
+        "mi": 60.83,
+        "rank": "A",
+        "sloc": 29
+      },
+      {
+        "module": "domain.entities.remote_item",
+        "layer": "domain",
+        "mi": 63.63,
+        "rank": "A",
+        "sloc": 23
+      },
+      {
+        "module": "infrastructure.logging.logger",
+        "layer": "infrastructure",
+        "mi": 63.82,
+        "rank": "A",
+        "sloc": 52
+      }
+    ],
+    "by_module": [
+      {
+        "module": "presentation.models.scene_list_model",
+        "layer": "presentation",
+        "mi": 0.0,
+        "rank": "C",
+        "sloc": 596
+      },
+      {
+        "module": "presentation.views.local_data_view",
+        "layer": "presentation",
+        "mi": 4.55,
+        "rank": "C",
+        "sloc": 609
+      },
+      {
+        "module": "presentation.views.visualization_3d_view",
+        "layer": "presentation",
+        "mi": 8.71,
+        "rank": "C",
+        "sloc": 539
+      },
+      {
+        "module": "presentation.views.rest_api_view",
+        "layer": "presentation",
+        "mi": 14.3,
+        "rank": "B",
+        "sloc": 418
+      },
+      {
+        "module": "data_access.integrations.rest.client",
+        "layer": "data_access",
+        "mi": 18.14,
+        "rank": "B",
+        "sloc": 330
+      },
+      {
+        "module": "presentation.models.record_table_model",
+        "layer": "presentation",
+        "mi": 22.03,
+        "rank": "A",
+        "sloc": 199
+      },
+      {
+        "module": "presentation.windows.main_window",
+        "layer": "presentation",
+        "mi": 27.57,
+        "rank": "A",
+        "sloc": 273
+      },
+      {
+        "module": "presentation.dialogs.record_dialog",
+        "layer": "presentation",
+        "mi": 28.58,
+        "rank": "A",
+        "sloc": 286
+      },
+      {
+        "module": "application.services.scene_projection_service",
+        "layer": "application",
+        "mi": 29.9,
+        "rank": "A",
+        "sloc": 287
+      },
+      {
+        "module": "infrastructure.dependency_container",
+        "layer": "infrastructure",
+        "mi": 30.8,
+        "rank": "A",
+        "sloc": 124
+      },
+      {
+        "module": "presentation.dialogs.remote_item_dialog",
+        "layer": "presentation",
+        "mi": 30.83,
+        "rank": "A",
+        "sloc": 189
+      },
+      {
+        "module": "infrastructure.configuration.settings",
+        "layer": "infrastructure",
+        "mi": 31.66,
+        "rank": "A",
+        "sloc": 171
+      },
+      {
+        "module": "application.services.record_service",
+        "layer": "application",
+        "mi": 31.79,
+        "rank": "A",
+        "sloc": 194
+      },
+      {
+        "module": "data_access.persistence.sqlite.repositories.sqlite_record_repository",
+        "layer": "data_access",
+        "mi": 31.99,
+        "rank": "A",
+        "sloc": 201
+      },
+      {
+        "module": "presentation.workers.task_manager",
+        "layer": "presentation",
+        "mi": 32.81,
+        "rank": "A",
+        "sloc": 151
+      },
+      {
+        "module": "presentation.models.remote_item_table_model",
+        "layer": "presentation",
+        "mi": 33.06,
+        "rank": "A",
+        "sloc": 110
+      },
+      {
+        "module": "data_access.persistence.sqlite.connection",
+        "layer": "data_access",
+        "mi": 35.26,
+        "rank": "A",
+        "sloc": 97
+      },
+      {
+        "module": "presentation.models.filter_proxy_model",
+        "layer": "presentation",
+        "mi": 35.62,
+        "rank": "A",
+        "sloc": 84
+      },
+      {
+        "module": "application.services.remote_item_service",
+        "layer": "application",
+        "mi": 35.67,
+        "rank": "A",
+        "sloc": 219
+      },
+      {
+        "module": "application.dto.record_dto",
+        "layer": "application",
+        "mi": 35.87,
+        "rank": "A",
+        "sloc": 102
+      },
+      {
+        "module": "presentation.workers.base_worker",
+        "layer": "presentation",
+        "mi": 36.25,
+        "rank": "A",
+        "sloc": 144
+      },
+      {
+        "module": "data_access.integrations.rest.repositories.rest_item_repository",
+        "layer": "data_access",
+        "mi": 36.43,
+        "rank": "A",
+        "sloc": 198
+      },
+      {
+        "module": "application.workflows.data_sync_workflow",
+        "layer": "application",
+        "mi": 37.07,
+        "rank": "A",
+        "sloc": 147
+      },
+      {
+        "module": "data_access.integrations.rest.authentication",
+        "layer": "data_access",
+        "mi": 38.58,
+        "rank": "A",
+        "sloc": 80
+      },
+      {
+        "module": "presentation.views.dashboard_view",
+        "layer": "presentation",
+        "mi": 38.74,
+        "rank": "A",
+        "sloc": 179
+      },
+      {
+        "module": "presentation.views.settings_view",
+        "layer": "presentation",
+        "mi": 40.74,
+        "rank": "A",
+        "sloc": 185
+      },
+      {
+        "module": "domain.rules.record_rules",
+        "layer": "domain",
+        "mi": 41.92,
+        "rank": "A",
+        "sloc": 130
+      },
+      {
+        "module": "data_access.integrations.rest.mappers",
+        "layer": "data_access",
+        "mi": 45.72,
+        "rank": "A",
+        "sloc": 50
+      },
+      {
+        "module": "data_access.persistence.sqlite.migrations.migrator",
+        "layer": "data_access",
+        "mi": 47.58,
+        "rank": "A",
+        "sloc": 100
+      },
+      {
+        "module": "presentation.widgets.navigation_sidebar",
+        "layer": "presentation",
+        "mi": 48.65,
+        "rank": "A",
+        "sloc": 64
+      },
+      {
+        "module": "domain.value_objects.record_status",
+        "layer": "domain",
+        "mi": 48.72,
+        "rank": "A",
+        "sloc": 54
+      },
+      {
+        "module": "presentation.widgets.status_indicator",
+        "layer": "presentation",
+        "mi": 49.25,
+        "rank": "A",
+        "sloc": 67
+      },
+      {
+        "module": "presentation.views.base_view",
+        "layer": "presentation",
+        "mi": 52.86,
+        "rank": "A",
+        "sloc": 40
+      },
+      {
+        "module": "domain.entities.data_record",
+        "layer": "domain",
+        "mi": 53.21,
+        "rank": "A",
+        "sloc": 36
+      },
+      {
+        "module": "application.dto.scene_dto",
+        "layer": "application",
+        "mi": 54.1,
+        "rank": "A",
+        "sloc": 40
+      },
+      {
+        "module": "main",
+        "layer": "main",
+        "mi": 54.19,
+        "rank": "A",
+        "sloc": 44
+      },
+      {
+        "module": "data_access.persistence.sqlite.mappers",
+        "layer": "data_access",
+        "mi": 55.8,
+        "rank": "A",
+        "sloc": 48
+      },
+      {
+        "module": "application.exceptions",
+        "layer": "application",
+        "mi": 56.64,
+        "rank": "A",
+        "sloc": 40
+      },
+      {
+        "module": "infrastructure.error_handling",
+        "layer": "infrastructure",
+        "mi": 60.83,
+        "rank": "A",
+        "sloc": 29
+      },
+      {
+        "module": "domain.entities.remote_item",
+        "layer": "domain",
+        "mi": 63.63,
+        "rank": "A",
+        "sloc": 23
+      },
+      {
+        "module": "infrastructure.logging.logger",
+        "layer": "infrastructure",
+        "mi": 63.82,
+        "rank": "A",
+        "sloc": 52
+      },
+      {
+        "module": "domain.exceptions.domain_errors",
+        "layer": "domain",
+        "mi": 68.59,
+        "rank": "A",
+        "sloc": 13
+      },
+      {
+        "module": "domain",
+        "layer": "domain",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "domain.entities",
+        "layer": "domain",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 7
+      },
+      {
+        "module": "domain.exceptions",
+        "layer": "domain",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 15
+      },
+      {
+        "module": "domain.rules",
+        "layer": "domain",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 15
+      },
+      {
+        "module": "domain.value_objects",
+        "layer": "domain",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 11
+      },
+      {
+        "module": "application",
+        "layer": "application",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "application.dto",
+        "layer": "application",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "application.dto.settings_dto",
+        "layer": "application",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 11
+      },
+      {
+        "module": "application.interfaces",
+        "layer": "application",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "application.interfaces.record_repository",
+        "layer": "application",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 24
+      },
+      {
+        "module": "application.interfaces.remote_gateway",
+        "layer": "application",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 66
+      },
+      {
+        "module": "application.services",
+        "layer": "application",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "application.workflows",
+        "layer": "application",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "data_access",
+        "layer": "data_access",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "data_access.integrations",
+        "layer": "data_access",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "data_access.integrations.rest",
+        "layer": "data_access",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 29
+      },
+      {
+        "module": "data_access.integrations.rest.repositories",
+        "layer": "data_access",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 7
+      },
+      {
+        "module": "data_access.persistence",
+        "layer": "data_access",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "data_access.persistence.sqlite",
+        "layer": "data_access",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "data_access.persistence.sqlite.migrations",
+        "layer": "data_access",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "data_access.persistence.sqlite.migrations.v001_initial_schema",
+        "layer": "data_access",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 27
+      },
+      {
+        "module": "data_access.persistence.sqlite.migrations.v002_add_search_index",
+        "layer": "data_access",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 6
+      },
+      {
+        "module": "data_access.persistence.sqlite.repositories",
+        "layer": "data_access",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "presentation",
+        "layer": "presentation",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "presentation.dialogs",
+        "layer": "presentation",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "presentation.models",
+        "layer": "presentation",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "presentation.views",
+        "layer": "presentation",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "presentation.widgets",
+        "layer": "presentation",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "presentation.windows",
+        "layer": "presentation",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "presentation.workers",
+        "layer": "presentation",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 16
+      },
+      {
+        "module": "infrastructure",
+        "layer": "infrastructure",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "infrastructure.configuration",
+        "layer": "infrastructure",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      },
+      {
+        "module": "infrastructure.logging",
+        "layer": "infrastructure",
+        "mi": 100.0,
+        "rank": "A",
+        "sloc": 0
+      }
+    ]
+  },
+  "raw": {
+    "totals": {
+      "loc": 9235,
+      "lloc": 6020,
+      "sloc": 7176,
+      "comments": 7,
+      "multi": 0,
+      "blank": 1491,
+      "single_comments": 568
+    },
+    "by_layer": {
+      "domain": {
+        "files": 10,
+        "loc": 418,
+        "sloc": 304,
+        "lloc": 223,
+        "comments": 0
+      },
+      "application": {
+        "files": 15,
+        "loc": 1461,
+        "sloc": 1130,
+        "lloc": 879,
+        "comments": 2
+      },
+      "data_access": {
+        "files": 18,
+        "loc": 1512,
+        "sloc": 1173,
+        "lloc": 888,
+        "comments": 1
+      },
+      "presentation": {
+        "files": 24,
+        "loc": 5281,
+        "sloc": 4149,
+        "lloc": 3633,
+        "comments": 3
+      },
+      "infrastructure": {
+        "files": 7,
+        "loc": 499,
+        "sloc": 376,
+        "lloc": 357,
+        "comments": 1
+      },
+      "main": {
+        "files": 1,
+        "loc": 64,
+        "sloc": 44,
+        "lloc": 40,
+        "comments": 0
+      }
+    }
+  },
+  "coupling": {
+    "by_layer": {
+      "application": {
+        "ca": 22,
+        "ce": 5,
+        "instability": 0.1852
+      },
+      "data_access": {
+        "ca": 1,
+        "ce": 9,
+        "instability": 0.9
+      },
+      "domain": {
+        "ca": 9,
+        "ce": 0,
+        "instability": 0.0
+      },
+      "infrastructure": {
+        "ca": 1,
+        "ce": 11,
+        "instability": 0.9167
+      },
+      "main": {
+        "ca": 0,
+        "ce": 3,
+        "instability": 1.0
+      },
+      "presentation": {
+        "ca": 1,
+        "ce": 8,
+        "instability": 0.8889
+      }
+    },
+    "by_subpackage": {
+      "application": {
+        "ca": 0,
+        "ce": 0,
+        "instability": null
+      },
+      "application.dto": {
+        "ca": 21,
+        "ce": 1,
+        "instability": 0.0455
+      },
+      "application.exceptions": {
+        "ca": 19,
+        "ce": 1,
+        "instability": 0.05
+      },
+      "application.interfaces": {
+        "ca": 4,
+        "ce": 3,
+        "instability": 0.4286
+      },
+      "application.services": {
+        "ca": 9,
+        "ce": 10,
+        "instability": 0.5263
+      },
+      "application.workflows": {
+        "ca": 3,
+        "ce": 3,
+        "instability": 0.5
+      },
+      "data_access": {
+        "ca": 0,
+        "ce": 0,
+        "instability": null
+      },
+      "data_access.integrations": {
+        "ca": 1,
+        "ce": 3,
+        "instability": 0.75
+      },
+      "data_access.persistence": {
+        "ca": 1,
+        "ce": 7,
+        "instability": 0.875
+      },
+      "domain": {
+        "ca": 0,
+        "ce": 0,
+        "instability": null
+      },
+      "domain.entities": {
+        "ca": 8,
+        "ce": 2,
+        "instability": 0.2
+      },
+      "domain.exceptions": {
+        "ca": 6,
+        "ce": 0,
+        "instability": 0.0
+      },
+      "domain.rules": {
+        "ca": 5,
+        "ce": 2,
+        "instability": 0.2857
+      },
+      "domain.value_objects": {
+        "ca": 4,
+        "ce": 1,
+        "instability": 0.2
+      },
+      "infrastructure": {
+        "ca": 0,
+        "ce": 0,
+        "instability": null
+      },
+      "infrastructure.configuration": {
+        "ca": 2,
+        "ce": 1,
+        "instability": 0.3333
+      },
+      "infrastructure.dependency_container": {
+        "ca": 1,
+        "ce": 13,
+        "instability": 0.9286
+      },
+      "infrastructure.error_handling": {
+        "ca": 1,
+        "ce": 0,
+        "instability": 0.0
+      },
+      "infrastructure.logging": {
+        "ca": 1,
+        "ce": 1,
+        "instability": 0.5
+      },
+      "main": {
+        "ca": 0,
+        "ce": 3,
+        "instability": 1.0
+      },
+      "presentation": {
+        "ca": 0,
+        "ce": 0,
+        "instability": null
+      },
+      "presentation.dialogs": {
+        "ca": 2,
+        "ce": 2,
+        "instability": 0.5
+      },
+      "presentation.models": {
+        "ca": 3,
+        "ce": 2,
+        "instability": 0.4
+      },
+      "presentation.views": {
+        "ca": 1,
+        "ce": 16,
+        "instability": 0.9412
+      },
+      "presentation.widgets": {
+        "ca": 1,
+        "ce": 0,
+        "instability": 0.0
+      },
+      "presentation.windows": {
+        "ca": 1,
+        "ce": 14,
+        "instability": 0.9333
+      },
+      "presentation.workers": {
+        "ca": 3,
+        "ce": 0,
+        "instability": 0.0
+      }
+    },
+    "top_fan_in": [
+      {
+        "module": "application.exceptions",
+        "fan_in": 19
+      },
+      {
+        "module": "application.dto.record_dto",
+        "fan_in": 13
+      },
+      {
+        "module": "application.dto.settings_dto",
+        "fan_in": 7
+      },
+      {
+        "module": "domain.exceptions.domain_errors",
+        "fan_in": 7
+      },
+      {
+        "module": "application.services.record_service",
+        "fan_in": 6
+      },
+      {
+        "module": "application.services.remote_item_service",
+        "fan_in": 6
+      },
+      {
+        "module": "domain.rules.record_rules",
+        "fan_in": 6
+      },
+      {
+        "module": "presentation.views.base_view",
+        "fan_in": 6
+      },
+      {
+        "module": "domain.entities.data_record",
+        "fan_in": 5
+      },
+      {
+        "module": "domain.entities.remote_item",
+        "fan_in": 5
+      }
+    ],
+    "top_fan_out": [
+      {
+        "module": "presentation.windows.main_window",
+        "fan_out": 14
+      },
+      {
+        "module": "infrastructure.dependency_container",
+        "fan_out": 13
+      },
+      {
+        "module": "presentation.views.local_data_view",
+        "fan_out": 10
+      },
+      {
+        "module": "data_access.persistence.sqlite.repositories.sqlite_record_repository",
+        "fan_out": 8
+      },
+      {
+        "module": "application.services.record_service",
+        "fan_out": 7
+      },
+      {
+        "module": "presentation.views.rest_api_view",
+        "fan_out": 7
+      },
+      {
+        "module": "presentation.views.visualization_3d_view",
+        "fan_out": 7
+      },
+      {
+        "module": "application.services.remote_item_service",
+        "fan_out": 6
+      },
+      {
+        "module": "data_access.integrations.rest.repositories.rest_item_repository",
+        "fan_out": 6
+      },
+      {
+        "module": "presentation.views.dashboard_view",
+        "fan_out": 5
+      }
+    ]
+  },
+  "architecture": {
+    "total_inter_layer_edges": 75,
+    "allowed_edges": 75,
+    "back_call_edges": 0,
+    "lateral_edges": 0,
+    "skip_call_edges": 0,
+    "bcvi": 0.0,
+    "scvi": 0.0,
+    "layer_compliance_pct": 100.0,
+    "dependency_violation_count": 0,
+    "circular_dependency_count": 0,
+    "cycles": [],
+    "gui_to_db_or_rest_count": 0,
+    "application_to_concrete_infra_count": 0,
+    "violations": []
+  },
+  "cohesion": {
+    "evaluated_classes": 43,
+    "average_lcom4": 1.65,
+    "classes_with_lcom4_gt_1": 13,
+    "details": [
+      {
+        "module": "application.interfaces.record_repository",
+        "class_name": "RecordRepository",
+        "method_count": 9,
+        "lcom4": 9
+      },
+      {
+        "module": "application.interfaces.remote_gateway",
+        "class_name": "RemoteItemGateway",
+        "method_count": 8,
+        "lcom4": 8
+      },
+      {
+        "module": "presentation.models.scene_list_model",
+        "class_name": "Scene3DBridge",
+        "method_count": 15,
+        "lcom4": 3
+      },
+      {
+        "module": "presentation.views.base_view",
+        "class_name": "BaseView",
+        "method_count": 3,
+        "lcom4": 3
+      },
+      {
+        "module": "application.dto.record_dto",
+        "class_name": "OperationResult",
+        "method_count": 2,
+        "lcom4": 2
+      },
+      {
+        "module": "domain.value_objects.record_status",
+        "class_name": "TagSet",
+        "method_count": 3,
+        "lcom4": 2
+      },
+      {
+        "module": "infrastructure.configuration.settings",
+        "class_name": "ConfigManager",
+        "method_count": 7,
+        "lcom4": 2
+      },
+      {
+        "module": "presentation.models.filter_proxy_model",
+        "class_name": "RecordFilterProxyModel",
+        "method_count": 8,
+        "lcom4": 2
+      },
+      {
+        "module": "presentation.models.scene_list_model",
+        "class_name": "SceneObjectListModel",
+        "method_count": 9,
+        "lcom4": 2
+      },
+      {
+        "module": "presentation.models.scene_list_model",
+        "class_name": "SceneGroupListModel",
+        "method_count": 7,
+        "lcom4": 2
+      },
+      {
+        "module": "presentation.widgets.navigation_sidebar",
+        "class_name": "NavigationSidebar",
+        "method_count": 5,
+        "lcom4": 2
+      },
+      {
+        "module": "presentation.windows.main_window",
+        "class_name": "MainWindow",
+        "method_count": 21,
+        "lcom4": 2
+      },
+      {
+        "module": "presentation.workers.base_worker",
+        "class_name": "WorkerThreadController",
+        "method_count": 9,
+        "lcom4": 2
+      },
+      {
+        "module": "application.services.record_service",
+        "class_name": "RecordService",
+        "method_count": 8,
+        "lcom4": 1
+      },
+      {
+        "module": "application.services.remote_item_service",
+        "class_name": "RemoteItemService",
+        "method_count": 12,
+        "lcom4": 1
+      },
+      {
+        "module": "application.services.scene_projection_service",
+        "class_name": "SceneProjectionService",
+        "method_count": 4,
+        "lcom4": 1
+      },
+      {
+        "module": "application.workflows.data_sync_workflow",
+        "class_name": "DataSyncWorkflow",
+        "method_count": 2,
+        "lcom4": 1
+      },
+      {
+        "module": "data_access.integrations.rest.authentication",
+        "class_name": "BearerTokenAuth",
+        "method_count": 2,
+        "lcom4": 1
+      },
+      {
+        "module": "data_access.integrations.rest.authentication",
+        "class_name": "ApiKeyAuth",
+        "method_count": 2,
+        "lcom4": 1
+      },
+      {
+        "module": "data_access.integrations.rest.authentication",
+        "class_name": "BasicAuth",
+        "method_count": 2,
+        "lcom4": 1
+      },
+      {
+        "module": "data_access.integrations.rest.client",
+        "class_name": "CancellableRequestHandle",
+        "method_count": 9,
+        "lcom4": 1
+      },
+      {
+        "module": "data_access.integrations.rest.client",
+        "class_name": "QtRestClient",
+        "method_count": 18,
+        "lcom4": 1
+      },
+      {
+        "module": "data_access.integrations.rest.repositories.rest_item_repository",
+        "class_name": "RestItemRepository",
+        "method_count": 9,
+        "lcom4": 1
+      },
+      {
+        "module": "data_access.persistence.sqlite.connection",
+        "class_name": "SqliteConnectionManager",
+        "method_count": 7,
+        "lcom4": 1
+      },
+      {
+        "module": "data_access.persistence.sqlite.migrations.migrator",
+        "class_name": "SqliteMigrator",
+        "method_count": 3,
+        "lcom4": 1
+      },
+      {
+        "module": "data_access.persistence.sqlite.repositories.sqlite_record_repository",
+        "class_name": "SqliteRecordRepository",
+        "method_count": 9,
+        "lcom4": 1
+      },
+      {
+        "module": "domain.entities.data_record",
+        "class_name": "DataRecord",
+        "method_count": 2,
+        "lcom4": 1
+      },
+      {
+        "module": "domain.entities.remote_item",
+        "class_name": "RemoteItem",
+        "method_count": 2,
+        "lcom4": 1
+      },
+      {
+        "module": "infrastructure.dependency_container",
+        "class_name": "DependencyContainer",
+        "method_count": 10,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.dialogs.record_dialog",
+        "class_name": "RecordFormDialog",
+        "method_count": 18,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.dialogs.record_dialog",
+        "class_name": "RecordDetailPanel",
+        "method_count": 12,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.dialogs.remote_item_dialog",
+        "class_name": "RemoteItemFormDialog",
+        "method_count": 16,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.models.record_table_model",
+        "class_name": "RecordTableModel",
+        "method_count": 17,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.models.remote_item_table_model",
+        "class_name": "RemoteItemTableModel",
+        "method_count": 10,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.views.dashboard_view",
+        "class_name": "DashboardView",
+        "method_count": 11,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.views.local_data_view",
+        "class_name": "LocalDataView",
+        "method_count": 44,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.views.rest_api_view",
+        "class_name": "RestApiView",
+        "method_count": 25,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.views.settings_view",
+        "class_name": "SettingsView",
+        "method_count": 9,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.views.visualization_3d_view",
+        "class_name": "Visualization3DView",
+        "method_count": 38,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.widgets.status_indicator",
+        "class_name": "StatusIndicatorWidget",
+        "method_count": 5,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.workers.base_worker",
+        "class_name": "CancellationToken",
+        "method_count": 2,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.workers.base_worker",
+        "class_name": "LongRunningWorker",
+        "method_count": 2,
+        "lcom4": 1
+      },
+      {
+        "module": "presentation.workers.task_manager",
+        "class_name": "BackgroundTaskManager",
+        "method_count": 7,
+        "lcom4": 1
+      }
+    ]
+  },
+  "duplication": {
+    "window_size": 6,
+    "total_logical_lines": 4768,
+    "duplicated_logical_lines": 266,
+    "duplication_pct": 5.58,
+    "block_count": 19,
+    "blocks": [
+      {
+        "file_a": "presentation/models/record_table_model.py",
+        "start_line_a": 52,
+        "file_b": "presentation/models/remote_item_table_model.py",
+        "start_line_b": 34,
+        "logical_line_count": 17
+      },
+      {
+        "file_a": "presentation/dialogs/record_dialog.py",
+        "start_line_a": 101,
+        "file_b": "presentation/dialogs/remote_item_dialog.py",
+        "start_line_b": 97,
+        "logical_line_count": 11
+      },
+      {
+        "file_a": "presentation/dialogs/record_dialog.py",
+        "start_line_a": 71,
+        "file_b": "presentation/dialogs/remote_item_dialog.py",
+        "start_line_b": 77,
+        "logical_line_count": 10
+      },
+      {
+        "file_a": "presentation/dialogs/record_dialog.py",
+        "start_line_a": 151,
+        "file_b": "presentation/dialogs/remote_item_dialog.py",
+        "start_line_b": 134,
+        "logical_line_count": 10
+      },
+      {
+        "file_a": "presentation/dialogs/record_dialog.py",
+        "start_line_a": 217,
+        "file_b": "presentation/dialogs/remote_item_dialog.py",
+        "start_line_b": 200,
+        "logical_line_count": 10
+      },
+      {
+        "file_a": "presentation/models/record_table_model.py",
+        "start_line_a": 222,
+        "file_b": "presentation/models/record_table_model.py",
+        "start_line_b": 241,
+        "logical_line_count": 9
+      },
+      {
+        "file_a": "application/dto/record_dto.py",
+        "start_line_a": 34,
+        "file_b": "application/dto/record_dto.py",
+        "start_line_b": 48,
+        "logical_line_count": 8
+      },
+      {
+        "file_a": "presentation/views/local_data_view.py",
+        "start_line_a": 220,
+        "file_b": "presentation/views/rest_api_view.py",
+        "start_line_b": 192,
+        "logical_line_count": 8
+      },
+      {
+        "file_a": "presentation/dialogs/record_dialog.py",
+        "start_line_a": 246,
+        "file_b": "presentation/dialogs/remote_item_dialog.py",
+        "start_line_b": 236,
+        "logical_line_count": 7
+      },
+      {
+        "file_a": "presentation/views/rest_api_view.py",
+        "start_line_a": 119,
+        "file_b": "presentation/views/visualization_3d_view.py",
+        "start_line_b": 157,
+        "logical_line_count": 7
+      },
+      {
+        "file_a": "application/services/remote_item_service.py",
+        "start_line_a": 78,
+        "file_b": "data_access/integrations/rest/client.py",
+        "start_line_b": 170,
+        "logical_line_count": 6
+      },
+      {
+        "file_a": "presentation/models/scene_list_model.py",
+        "start_line_a": 78,
+        "file_b": "presentation/models/scene_list_model.py",
+        "start_line_b": 249,
+        "logical_line_count": 6
+      },
+      {
+        "file_a": "presentation/views/local_data_view.py",
+        "start_line_a": 146,
+        "file_b": "presentation/views/rest_api_view.py",
+        "start_line_b": 119,
+        "logical_line_count": 6
+      },
+      {
+        "file_a": "presentation/views/local_data_view.py",
+        "start_line_a": 146,
+        "file_b": "presentation/views/visualization_3d_view.py",
+        "start_line_b": 157,
+        "logical_line_count": 6
+      },
+      {
+        "file_a": "presentation/views/local_data_view.py",
+        "start_line_a": 531,
+        "file_b": "presentation/views/local_data_view.py",
+        "start_line_b": 602,
+        "logical_line_count": 6
+      },
+      {
+        "file_a": "presentation/views/rest_api_view.py",
+        "start_line_a": 312,
+        "file_b": "presentation/views/rest_api_view.py",
+        "start_line_b": 356,
+        "logical_line_count": 6
+      },
+      {
+        "file_a": "presentation/views/rest_api_view.py",
+        "start_line_a": 312,
+        "file_b": "presentation/views/rest_api_view.py",
+        "start_line_b": 402,
+        "logical_line_count": 6
+      },
+      {
+        "file_a": "presentation/views/rest_api_view.py",
+        "start_line_a": 356,
+        "file_b": "presentation/views/rest_api_view.py",
+        "start_line_b": 402,
+        "logical_line_count": 6
+      },
+      {
+        "file_a": "presentation/workers/base_worker.py",
+        "start_line_a": 30,
+        "file_b": "presentation/workers/base_worker.py",
+        "start_line_b": 76,
+        "logical_line_count": 6
+      }
+    ]
+  },
+  "typing": {
+    "total_functions": 507,
+    "fully_annotated_functions": 507,
+    "function_annotation_pct": 100.0,
+    "total_parameters": 500,
+    "annotated_parameters": 500,
+    "parameter_annotation_pct": 100.0
+  },
+  "debt": {
+    "todo_fixme_xxx_hack": {
+      "TODO": 0,
+      "FIXME": 0,
+      "XXX": 0,
+      "HACK": 0
+    },
+    "type_ignore_count": 0,
+    "noqa_count": 0,
+    "pragma_no_cover_count": 0,
+    "broad_except_count": 5,
+    "functions_cc_gt_10": 14
+  },
+  "dependencies": {
+    "runtime_declared": [
+      "PySide6"
+    ],
+    "runtime_transitive": [
+      "PySide6_Addons",
+      "PySide6_Essentials",
+      "PySide6_Pdf",
+      "PySide6_WebEngine",
+      "shiboken6",
+      "tomli"
+    ],
+    "dev_declared": [
+      "pytest",
+      "pytest-qt",
+      "ruff",
+      "mypy",
+      "coverage",
+      "pre-commit"
+    ],
+    "used_third_party_imports": [
+      "PySide6"
+    ],
+    "declared_but_unused": [],
+    "used_but_undeclared": []
+  }
+}
